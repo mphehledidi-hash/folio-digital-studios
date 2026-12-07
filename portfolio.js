@@ -11,7 +11,7 @@
   function device(project,kind){
     const d=node('div','work-device work-'+kind),screen=node('div','work-screen');
     if(kind==='desktop'){const chrome=node('div','work-chrome');for(let n=0;n<3;n++)chrome.append(node('i'));d.append(chrome)}
-    const fallback=node('div','work-fallback');fallback.append(node('strong','',project.name),node('span','','Website preview'));screen.append(fallback);
+    const fallback=node('div','work-fallback');fallback.append(node('strong','',project.name),node('span','','Open live project to explore'));screen.append(fallback);
     // A real screenshot, if generated, is preferred. Live site link always works independently.
     const img=new Image();img.alt=project.name+' '+kind+' website preview';img.decoding='async';
     img.onload=()=>{screen.replaceChildren(img)};
@@ -20,7 +20,7 @@
       const frame=node('iframe');frame.title=project.name+' '+kind+' preview';frame.loading='lazy';frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');frame.setAttribute('sandbox','allow-scripts allow-same-origin');frame.referrerPolicy='no-referrer';
       const w=kind==='desktop'?1440:390,h=kind==='desktop'?900:810;
       frame.style.width=w+'px';frame.style.height=h+'px';
-      const resize=()=>{if(screen.isConnected){frame.style.transform='scale('+Math.min(screen.clientWidth/w,screen.clientHeight/h)+')'}};
+      const resize=()=>{if(screen.isConnected){frame.style.transform='scale('+screen.clientWidth/w+')'}};
       frame.onload=resize;screen.append(frame);resize();
       if('ResizeObserver' in window){const ro=new ResizeObserver(resize);ro.observe(screen);frame._workObserver=ro}
       frame.src=project.url;
@@ -32,9 +32,9 @@
     const el=node('article','work-slide');el.style.setProperty('--project-accent',project.accent);
     const visual=node('div','work-visual');visual.append(device(project,'desktop'),device(project,'phone'));
     const copy=node('div','work-copy');copy.append(node('p','work-category',project.category),node('h3','work-name',project.name),node('p','work-desc',project.description));
-    const tags=node('div','work-tags');project.tags.forEach(t=>tags.append(node('span','',t)));copy.append(tags);
-    const link=node('a','work-link','Visit website ↗');link.href=project.url;link.target='_blank';link.rel='noopener noreferrer';copy.append(link);
-    el.append(visual,copy);return el;
+    const tags=node('p','work-tags',project.tags.join(' / '));copy.append(tags);
+    const link=node('a','work-link','Explore project');link.append(node('i','arrow'));link.href=project.url;link.target='_blank';link.rel='noopener noreferrer';copy.append(link);
+    el.append(copy,visual);return el;
   }
   function cleanup(){
     observer?.disconnect();observer=null;
