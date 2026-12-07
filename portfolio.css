@@ -67,3 +67,8 @@
   #folio-work .work-bottom{display:none}
 }
 @media(prefers-reduced-motion:reduce){#folio-work .work-slide{animation:none!important}#folio-work .work-device{transform:none}}
+
+/* Static / reduced-motion fallback: normal document flow, every project accessible. */
+html:not(.cinematic) #folio-work .work-bottom{display:none}
+html:not(.cinematic) #folio-work .work-slide+.work-slide{margin-top:48px;padding-top:36px;border-top:1px solid #ffffff20}
+#folio-work .work-kicker:focus{outline:none}
