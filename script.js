@@ -273,16 +273,7 @@ configure();
       timers.delete(timer);item.el.classList.remove('mobile-enter-'+item.kind);item.el.style.removeProperty('--mobile-delay');
     },1800+item.delay);
     timers.add(timer);
-    if(item.el.matches('#drop .model')){
-      const value=item.el.querySelector('.final-number'),dial=item.el.querySelector('.dial-content strong');
-      const t=setTimeout(()=>{
-        timers.delete(t);
-        if(!enabled)return;
-        if(value)count(value,s=>value.textContent=s,Number(value.dataset.count||3),850,2);
-        if(dial&&dial.firstChild?.nodeType===3)count(dial,s=>dial.firstChild.nodeValue=s,100,1050);
-      },6500);
-      timers.add(t);
-    }
+
   }
   function check(){
     pending=0;
@@ -310,10 +301,6 @@ configure();
     add('#drop .hero-copy .eyebrow,#form .form-heading .eyebrow,#core .core-copy .eyebrow','rise');
     add('.hero-copy .subhead,.core-copy .subhead,.form-sub,.proof,.form-bottom,.core-ctas,.footer','rise');
     add('#form .form-heading .heading-part','line','.form-heading');
-    add('#drop .model','zoom');
-    add('#form .metal-card[data-card=flow],#form .metal-card[data-card=forge]','left');
-    add('#form .metal-card[data-card=fuse]','right');
-    add('#core .core-center','zoom');
     add('#core .terminal,#core .quote','rise');
     add('#core .glass-pair','right');
     schedule();
@@ -329,81 +316,106 @@ configure();
 
 
 
-/* Original film, played only within the artwork's existing space on mobile. */
-(function mobileOriginalArtwork(){
+
+/* Mobile adaptation of the three complete ORIGINAL transformations.
+   The stage lives in normal page flow and replaces its finished UI temporarily.
+   The services sequence belongs to the entire group, not to the first card. */
+(function mobileLiquidComposition(){
   const mobile=matchMedia('(max-width:800px)');
-  const scenes=[
-    {name:'drop',el:document.querySelector('#drop .model'),file:'full-drop.webp',duration:6250},
-    {name:'form',el:document.querySelector('#form .metal-card[data-card=flow]'),file:'full-form-complete.webp',duration:7150,old:'full-form.webp',oldDuration:5150},
-    {name:'core',el:document.querySelector('#core .core-center'),file:'full-core-complete.webp',duration:7150,old:'full-core.webp',oldDuration:5200}
-  ].filter(s=>s.el).map(s=>({...s,state:'idle',layer:null,url:null,timer:0,run:0,asset:null}));
-  let enabled=false,raf=0;
-  async function fetchImage(name){
-    const r=await fetch('assets/liquid/'+name,{cache:'default'});
-    if(!r.ok||!(r.headers.get('content-type')||'').includes('image/'))throw Error('Original animation asset unavailable');
-    return r.blob();
+  const specs=[
+    {name:'drop',target:document.querySelector('#drop .model'),asset:'full-drop.webp',ms:6250},
+    {name:'form',target:document.querySelector('#form .cards'),asset:'full-form-complete.webp',ms:7150},
+    {name:'core',target:document.querySelector('#core .core-center'),asset:'full-core-complete.webp',ms:7150}
+  ].filter(s=>s.target).map(s=>({...s,stage:null,img:null,url:null,blob:null,promise:null,state:'idle',timer:0,generation:0}));
+  let enabled=false,scheduled=0;
+  function viewportRect(el){
+    const r=el.getBoundingClientRect(),v=window.visualViewport,top=v?.offsetTop||0,height=v?.height||innerHeight;
+    return {r,top,height,bottom:top+height,visible:Math.max(0,Math.min(r.bottom,top+height)-Math.max(r.top,top))};
   }
-  function prepare(s){
-    if(s.asset)return s.asset;
-    s.asset=fetchImage(s.file).then(blob=>({blob,duration:s.duration})).catch(async()=>{
-      if(s.old){try{return {blob:await fetchImage(s.old),duration:s.oldDuration}}catch{}}
-      return null;
-    });
-    return s.asset;
+  function preload(s){
+    if(s.promise)return s.promise;
+    s.promise=fetch('assets/liquid/'+s.asset,{cache:'force-cache'}).then(r=>{
+      if(!r.ok||!(r.headers.get('content-type')||'').startsWith('image/'))throw new Error('Animation missing');
+      return r.blob();
+    }).then(blob=>{s.blob=blob;schedule();return blob}).catch(()=>{s.state='unavailable';reveal(s,false);return null});
+    return s.promise;
   }
-  function rect(s){const r=s.el.getBoundingClientRect(),v=window.visualViewport;const top=v?.offsetTop||0,bottom=top+(v?.height||innerHeight);return {r,top,bottom,visible:Math.max(0,Math.min(r.bottom,bottom)-Math.max(r.top,top))}}
-  function onscreen(s){const q=rect(s);return q.r.width>0&&q.visible>=Math.min(q.r.height*.55,(q.bottom-q.top)*.55)}
-  function near(s){const q=rect(s),vh=q.bottom-q.top;return q.r.top<q.bottom+vh*1.3&&q.r.bottom>q.top-vh*.6}
-  function release(s,next='idle'){
-    ++s.run;clearTimeout(s.timer);s.timer=0;
-    s.layer?.remove();s.layer=null;
+  function makeStage(s){
+    const stage=document.createElement('div');stage.className='folio-formation folio-formation-preparing';stage.dataset.scene=s.name;
+    stage.setAttribute('aria-hidden','true');
+    s.target.before(stage);s.stage=stage;
+    s.target.classList.add('folio-forming');
+  }
+  function dispose(s){
+    clearTimeout(s.timer);s.timer=0;
+    s.stage?.remove();s.stage=null;s.img=null;
     if(s.url)URL.revokeObjectURL(s.url);s.url=null;
-    s.el.classList.remove('folio-art-active');s.state=next;
   }
-  function finish(s,run){
-    if(run!==s.run||!s.layer)return;
-    s.state='settling';s.layer.classList.add('is-settled');
-    s.timer=setTimeout(()=>{if(run===s.run)release(s,'done')},570);
+  function reveal(s,animate=true){
+    ++s.generation;
+    dispose(s);
+    s.target.classList.remove('folio-forming');
+    if(animate&&enabled){s.target.classList.add('folio-formation-result');s.timer=setTimeout(()=>s.target.classList.remove('folio-formation-result'),750)}
+    if(s.state!=='unavailable')s.state='done';
   }
-  async function start(s){
-    if(s.state!=='idle'||!enabled)return;
-    s.state='loading';const run=++s.run,asset=await prepare(s);
-    if(run!==s.run||!enabled)return;
-    if(!asset){s.state='unavailable';return}
-    if(!onscreen(s)||dialog.open||document.hidden){s.state='idle';return}
-    const layer=document.createElement('span');layer.className='folio-art-motion';layer.setAttribute('aria-hidden','true');
-    const img=new Image();img.alt='';img.decoding='async';
-    s.url=URL.createObjectURL(asset.blob);s.layer=layer;
-    layer.append(img);s.el.append(layer);
+  function playScene(s){
+    if(s.state!=='waiting'||!s.blob||!s.stage)return;
+    const run=++s.generation;
+    s.state='decoding';
+    const img=new Image();s.img=img;img.alt='';img.decoding='sync';
+    s.url=URL.createObjectURL(s.blob);
     img.onload=()=>{
-      if(run!==s.run)return;
-      if(!onscreen(s)||document.hidden||dialog.open){release(s);return}
-      clearTimeout(s.timer);s.state='playing';s.el.classList.add('folio-art-active');layer.classList.add('is-playing');
-      s.timer=setTimeout(()=>finish(s,run),asset.duration);
+      if(run!==s.generation||!enabled||!s.stage)return;
+      clearTimeout(s.timer);
+      s.stage.classList.remove('folio-formation-preparing');
+      s.state='playing';
+      s.timer=setTimeout(()=>{if(run===s.generation)reveal(s,true)},s.ms);
     };
-    img.onerror=()=>{if(run===s.run)release(s,'unavailable')};
-    s.timer=setTimeout(()=>{if(run===s.run)release(s,'unavailable')},6500);
+    img.onerror=()=>{if(run===s.generation){s.state='unavailable';reveal(s,false)}};
+    s.stage.append(img);
+    s.timer=setTimeout(()=>{if(run===s.generation)reveal(s,false)},5000);
     img.src=s.url;
   }
-  function check(){
-    raf=0;if(!enabled||document.hidden||dialog.open)return;
-    for(const s of scenes){
-      if(near(s))void prepare(s);
-      const q=rect(s);
-      if((s.state==='playing'||s.state==='loading'||s.state==='settling')&&q.visible===0){release(s,'idle');continue}
-      if(s.state==='idle'&&onscreen(s))void start(s);
+  function tick(){
+    scheduled=0;
+    if(!enabled||document.hidden||dialog.open)return;
+    for(const s of specs){
+      if(s.state==='done'||s.state==='unavailable')continue;
+      const q=viewportRect(s.stage||s.target);
+      if(s.state==='idle'){
+        // Prepare the composition before it arrives on screen. Never turn a visible
+        // finished card into a tiny movie after the visitor has already seen it.
+        if(q.r.bottom<=q.top){reveal(s,false);continue}
+        if(q.r.top<q.bottom+q.height*1.25){
+          s.state='waiting';makeStage(s);void preload(s);
+          s.timer=setTimeout(()=>{if(s.state==='waiting')reveal(s,false)},6500);
+        }
+      }
+      if(!s.stage)continue;
+      const v=viewportRect(s.stage);
+      // Scrolling remains native; if the visitor passes the animation, immediately
+      // reveal every corresponding card rather than hiding or blocking content.
+      if(v.r.bottom<v.top){reveal(s,false);continue}
+      if(s.state==='waiting'&&s.blob&&v.visible>=Math.min(v.r.height*.52,v.height*.45)){
+        clearTimeout(s.timer);playScene(s);
+      }
     }
   }
-  function kick(){if(enabled&&!raf)raf=requestAnimationFrame(check)}
+  function schedule(){if(enabled&&!scheduled)scheduled=requestAnimationFrame(tick)}
   function setup(){
-    enabled=mobile.matches&&!reduced.matches;
-    if(!enabled){if(raf)cancelAnimationFrame(raf);raf=0;scenes.forEach(s=>release(s));return}
-    kick();
+    const next=mobile.matches&&!reduced.matches;
+    if(next===enabled)return;
+    enabled=next;
+    if(!enabled){if(scheduled)cancelAnimationFrame(scheduled);scheduled=0;for(const s of specs){reveal(s,false);s.target.classList.remove('folio-formation-result');s.state='idle'}return}
+    for(const s of specs){if(s.state==='done')s.state='idle';void preload(s)}
+    // Initial layout is prepared synchronously before the first mobile paint.
+    tick();
   }
-  addEventListener('scroll',kick,{passive:true});addEventListener('resize',kick,{passive:true});
-  window.visualViewport?.addEventListener('resize',kick,{passive:true});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)scenes.forEach(s=>{if(s.state==='playing'||s.state==='loading')release(s)});else kick()});
-  dialog.addEventListener('close',kick);
+  addEventListener('scroll',schedule,{passive:true});
+  addEventListener('resize',schedule,{passive:true});
+  window.visualViewport?.addEventListener('resize',schedule,{passive:true});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const s of specs)if(s.stage)reveal(s,false)}else schedule()});
+  dialog.addEventListener('close',schedule);
   mobile.addEventListener('change',setup);reduced.addEventListener('change',setup);
   setup();
 })();
