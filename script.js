@@ -21,7 +21,7 @@ const index=persistentStage.querySelector('.index'),marker=document.createElemen
 const hud=document.createElement('div');hud.className='transition-hud';hud.setAttribute('aria-hidden','true');
 hud.innerHTML=['THE STUDIO','SERVICES','LET’S CREATE'].map((name,i)=>'<div class="hud-row"><span><b>0'+(i+1)+' / 03</b> '+name+'</span></div>').join('')+'<i class="hud-track"></i><i class="hud-fill"></i>';
 persistentStage.append(hud);persistent.append(persistentStage);viewport.append(persistent);
-const controls=document.createElement('div');controls.className='cinema-controls';controls.innerHTML='<button type="button" class="play-toggle" aria-label="Pause animation">Pause</button><button type="button" class="replay">Replay</button>';document.body.append(controls);
+const controls=document.createElement('div');controls.className='cinema-controls';controls.innerHTML='<button type="button" class="play-toggle" aria-label="Pause animation">Pause</button><button type="button" class="replay">Replay</button>';/* Playback controls are internal only; users navigate by scrolling or section links. */
 const toggle=controls.querySelector('.play-toggle');
 const head=document.querySelector('#form .form-heading h2');head.firstChild.replaceWith(Object.assign(document.createElement('span'),{className:'heading-part',textContent:head.firstChild.textContent}));
 document.querySelectorAll('.metal-card h3').forEach(h=>{const s=document.createElement('span');s.textContent=h.textContent;h.replaceChildren(s)});
@@ -213,9 +213,8 @@ async function startTransition(target,{intro=false,writeHash=true}={}){
       video.playbackRate=intro?1.35:1.85;
       try{await video.play()}catch{
         if(request!==navigationRequest)return;
-        // An autoplay-blocked intro must not leave the page stranded on a blank frame.
-        if(intro){void jump(target,writeHash);return}
-        job.paused=true;
+        // With no playback buttons, always recover to the destination if playback is denied.
+        void jump(target,writeHash);return;
       }
       if(request!==navigationRequest)return;
       if(job.paused||dialog.open)video.pause();
@@ -236,7 +235,7 @@ function pauseTransition(){
 function resumeTransition(){
   if(!transition||transition.finishing||dialog.open)return;
   const job=transition;job.paused=false;
-  if(job.direction===1)video.play().catch(()=>{if(transition===job){job.paused=true;updatePlaybackControl()}});
+  if(job.direction===1)video.play().catch(()=>{if(transition===job)void jump(job.target,job.writeHash)});
   else reverseFrame(job);
   updatePlaybackControl();
 }
