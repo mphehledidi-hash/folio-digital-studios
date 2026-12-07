@@ -1,7 +1,7 @@
 name: Capture portfolio previews
 on:
   push:
-    branches: [portfolio-preview]
+    branches: [main, portfolio-preview]
     paths:
       - '.github/workflows/capture-portfolio.yml'
       - 'scripts/capture-portfolio.cjs'
@@ -11,8 +11,8 @@ permissions:
   contents: write
 jobs:
   capture:
-    if: github.ref == 'refs/heads/portfolio-preview'
-    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/portfolio-preview'
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +30,7 @@ jobs:
             cwebp -quiet -q 85 "$f" -o "${f%.png}.webp"
             rm "$f"
           done
-      - name: Commit previews to preview branch only
+      - name: Commit previews to the current branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -38,5 +38,5 @@ jobs:
           git add assets/portfolio/*.webp
           git diff --cached --quiet && exit 0
           git commit -m "Capture real desktop and mobile portfolio previews"
-          git pull --rebase origin portfolio-preview
-          git push origin HEAD:portfolio-preview
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
