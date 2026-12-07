@@ -10,3 +10,7 @@ make_scene(){
 make_scene drop 0 6.25
 make_scene form 12.65 5.15
 make_scene core 25.65 5.2
+
+# Retain every frame until the original metal forms have completely settled.
+make_scene form-complete 12.65 7.15
+make_scene core-complete 25.65 7.15
