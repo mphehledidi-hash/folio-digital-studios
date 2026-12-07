@@ -327,101 +327,110 @@ configure();
 })();
 
 
-/* Six independent sprite sequences from the original 1920x1080 film. */
-(function mobileLiquidFrames(){
+
+/* Mobile: preserve the full original frame and each complete liquid transformation. */
+(function mobileOriginalFilm(){
   const mobile=matchMedia('(max-width:800px)');
-  const FPS=10,COLUMNS=8;
-  const specs=[
-    ['#drop .nav','nav',352,64,40],
-    ['#drop .model','hero',360,320,40],
-    ['#form .metal-card[data-card=flow]','design',272,332,56],
-    ['#form .metal-card[data-card=fuse]','build',272,332,56],
-    ['#form .metal-card[data-card=forge]','motion',272,332,56],
-    ['#core .core-center','core',320,320,64]
-  ].map(([sel,name,w,h,frames])=>({el:document.querySelector(sel),name,w,h,frames,img:null,ready:false,failed:false,canvas:null,ctx:null,elapsed:0,last:0,frame:-1,played:false,wasAway:false,loading:false,settleTimer:0})).filter(s=>s.el);
-  let enabled=false,raf=0,dirty=true;
-  function load(s){
-    if(s.loading||s.ready||s.failed)return;
-    s.loading=true;
-    const img=new Image();
-    img.decoding='async';
-    img.onload=()=>{s.img=img;s.ready=true;s.loading=false;kick()};
-    img.onerror=()=>{s.failed=true;s.loading=false;kick()};
-    img.src='assets/liquid/'+s.name+'.webp';
+  const scenes=[
+    {name:'drop',section:document.querySelector('#drop'),trigger:document.querySelector('#drop .hero-copy'),start:0,duration:6.25,label:'THE STUDIO'},
+    {name:'form',section:document.querySelector('#form'),trigger:document.querySelector('#form .form-heading'),start:12.65,duration:5.15,label:'SERVICES'},
+    {name:'core',section:document.querySelector('#core'),trigger:document.querySelector('#core .core-copy'),start:25.65,duration:5.2,label:'LET’S CREATE'}
+  ];
+  let enabled=false,overlay=null,media=null,label=null,skip=null,activeScene=null,player=null,token=0,timer=0,raf=0,fadeTimer=0;
+  const seen=new Set(),assets=new Map(),failed=new Set();
+  function loadAsset(scene){
+    if(assets.has(scene.name))return assets.get(scene.name);
+    const p=fetch('assets/liquid/full-'+scene.name+'.webp',{cache:'force-cache'}).then(r=>{
+      if(!r.ok||!(r.headers.get('content-type')||'').includes('image/'))throw Error('Frame asset not deployed');
+      return r.blob();
+    }).catch(()=>null);
+    assets.set(scene.name,p);return p;
   }
-  function visibility(s,vh){
-    const r=s.el.getBoundingClientRect();
-    if(!r.width||!r.height)return {inView:false,away:true};
-    const visible=Math.max(0,Math.min(r.bottom,vh)-Math.max(r.top,0));
-    return {inView:visible>=Math.min(r.height*.48,vh*.45)&&r.top<vh*.78&&r.bottom>vh*.12,away:r.bottom< -60||r.top>vh+60};
+  function build(){
+    if(overlay)return;
+    overlay=document.createElement('div');overlay.className='folio-scene-transition';overlay.setAttribute('aria-hidden','true');overlay.inert=true;
+    media=document.createElement('div');media.className='scene-media';
+    label=document.createElement('div');label.className='scene-label';
+    skip=document.createElement('button');skip.type='button';skip.className='scene-skip';skip.textContent='Skip animation';
+    skip.addEventListener('click',()=>finish());
+    overlay.append(media,label,skip);document.body.append(overlay);
   }
-  function draw(s,i){
-    if(i===s.frame||!s.ctx||!s.img)return;
-    s.ctx.drawImage(s.img,(i%COLUMNS)*s.w,Math.floor(i/COLUMNS)*s.h,s.w,s.h,0,0,s.w,s.h);
-    s.frame=i;
+  function visible(scene){
+    const r=scene.trigger.getBoundingClientRect(),vh=window.visualViewport?.height||innerHeight;
+    return r.width>0&&r.top<vh*.75&&r.bottom>vh*.12;
   }
-  function begin(s){
-    if(!s.ready||s.canvas)return;
-    const canvas=document.createElement('canvas');canvas.className='liquid-frames';canvas.width=s.w;canvas.height=s.h;
-    canvas.setAttribute('aria-hidden','true');
-    const ctx=canvas.getContext('2d',{alpha:false});if(!ctx){s.failed=true;return}
-    s.canvas=canvas;s.ctx=ctx;s.frame=-1;s.last=0;s.elapsed=0;s.el.classList.add('liquid-running');
-    draw(s,0);s.el.append(canvas);
+  function relevant(scene){
+    const r=scene.section.getBoundingClientRect(),vh=window.visualViewport?.height||innerHeight;
+    return r.bottom>vh*.1&&r.top<vh*.9;
   }
-  function clear(s){
-    clearTimeout(s.settleTimer);s.settleTimer=0;
-    s.canvas?.remove();s.canvas=null;s.ctx=null;s.last=0;s.elapsed=0;s.frame=-1;
-    s.el.classList.remove('liquid-running','liquid-soft-fallback');
+  function finish(immediate=false,mark=true){
+    ++token;clearTimeout(timer);clearTimeout(fadeTimer);
+    if(activeScene&&mark)seen.add(activeScene.name);
+    activeScene=null;
+    if(player){player.pause();player=null}
+    if(!overlay)return;
+    overlay.classList.remove('is-visible');overlay.inert=true;overlay.setAttribute('aria-hidden','true');
+    const clean=()=>{if(media){for(const node of media.children){if(node.dataset.blob)URL.revokeObjectURL(node.dataset.blob);if(node.tagName==='VIDEO'){node.removeAttribute('src');node.load()}}media.replaceChildren()}};
+    if(immediate)clean();else fadeTimer=setTimeout(clean,350);
   }
-  function finish(s){
-    s.played=true;s.last=0;
-    if(!s.canvas)return;
-    s.canvas.classList.add('is-settled');
-    s.settleTimer=setTimeout(()=>clear(s),450);
+  function show(scene,run){
+    if(run!==token||!enabled||!relevant(scene)||dialog.open)return false;
+    label.innerHTML='<b>0'+(scenes.indexOf(scene)+1)+' / 03</b> &nbsp; '+scene.label;
+    overlay.inert=false;overlay.setAttribute('aria-hidden','false');overlay.classList.add('is-visible');
+    timer=setTimeout(()=>{if(run===token)finish()},scene.duration*1000+100);
+    return true;
   }
-  function step(now){
-    raf=0;
-    if(!enabled||document.hidden||dialog.open){specs.forEach(s=>s.last=0);return}
-    const vh=window.visualViewport?.height||innerHeight;
-    let running=false;
-    for(const s of specs){
-      const vis=visibility(s,vh);
-      if(vis.away){
-        if(s.canvas){clear(s)}
-        if(s.played)s.wasAway=true;
-        continue;
-      }
-      if(!vis.inView){s.last=0;continue}
-      if(s.wasAway){clear(s);s.wasAway=false;s.played=false}
-      if(s.played)continue;
-      if(s.failed){
-        s.played=true;s.el.classList.add('liquid-soft-fallback');
-        s.settleTimer=setTimeout(()=>s.el.classList.remove('liquid-soft-fallback'),1850);
-        continue;
-      }
-      if(!s.ready){load(s);continue}
-      if(!s.canvas)begin(s);
-      if(!s.canvas)continue;
-      // Accumulate only time actually spent in the visible area, including after scrolling stops.
-      if(s.last)s.elapsed+=Math.min(100,now-s.last);
-      s.last=now;
-      const i=Math.min(s.frames-1,Math.floor(s.elapsed*FPS/1000));
-      draw(s,i);
-      if(s.elapsed>=s.frames/FPS*1000)finish(s);
-      else running=true;
+  function originalVideo(scene,run){
+    if(run!==token||!enabled)return;
+    const v=document.createElement('video');player=v;
+    v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.disablePictureInPicture=true;
+    media.replaceChildren(v);
+    const fail=()=>{if(run===token){failed.add(scene.name);finish(true,false)}};
+    timer=setTimeout(fail,5000);
+    v.addEventListener('error',fail,{once:true});
+    v.addEventListener('loadedmetadata',()=>{if(run!==token)return;try{v.currentTime=scene.start}catch{fail()}},{once:true});
+    function start(){
+      if(run!==token||v.seeking||Math.abs(v.currentTime-scene.start)>.45||v.readyState<2)return;
+      v.removeEventListener('seeked',start);v.removeEventListener('loadeddata',start);
+      v.play().then(()=>{
+        if(run!==token){v.pause();return}
+        clearTimeout(timer);if(!show(scene,run)){finish(true,false);return}
+      }).catch(fail);
     }
-    if(running)kick();
+    v.addEventListener('seeked',start);v.addEventListener('loadeddata',start);
+    v.addEventListener('timeupdate',()=>{if(run===token&&v.currentTime>=scene.start+scene.duration-.04)finish()});
+    v.src=filmSource;
   }
-  function kick(){if(enabled&&!raf)raf=requestAnimationFrame(step)}
+  async function start(scene){
+    if(activeScene||seen.has(scene.name)||failed.has(scene.name)||!enabled)return;
+    build();finish(true,false);activeScene=scene;const run=++token;
+    const blob=await loadAsset(scene);
+    if(run!==token||!enabled)return;
+    if(!relevant(scene)||dialog.open){finish(true,false);return}
+    if(!blob){originalVideo(scene,run);return}
+    // Animated WebP is the complete original scene at 24 fps; no video autoplay permission.
+    const img=new Image(),url=URL.createObjectURL(blob);img.dataset.blob=url;img.alt='';
+    img.onload=()=>{if(run!==token)return;clearTimeout(timer);if(!show(scene,run))finish(true,false)};
+    img.onerror=()=>{if(run===token){clearTimeout(timer);URL.revokeObjectURL(url);img.remove();originalVideo(scene,run)}};
+    media.replaceChildren(img);timer=setTimeout(()=>{if(run===token){URL.revokeObjectURL(url);img.remove();originalVideo(scene,run)}},5000);
+    img.src=url;
+  }
+  function check(){
+    raf=0;if(!enabled||document.hidden||dialog.open)return;
+    if(activeScene){if(!relevant(activeScene))finish(true,false);else return}
+    const scene=scenes.find(s=>!seen.has(s.name)&&!failed.has(s.name)&&visible(s));
+    if(scene)void start(scene);
+  }
+  function kick(){if(enabled&&!raf)raf=requestAnimationFrame(check)}
   function setup(){
     enabled=mobile.matches&&!reduced.matches;
-    if(!enabled){if(raf)cancelAnimationFrame(raf);raf=0;specs.forEach(s=>{clear(s);s.played=false;s.wasAway=false});return}
-    // Load the small original frame atlases once, before the visitor reaches each card.
-    specs.forEach(load);kick();
+    if(!enabled){finish(true,false);if(raf)cancelAnimationFrame(raf);raf=0;return}
+    build();scenes.forEach(loadAsset);kick();
   }
   addEventListener('scroll',kick,{passive:true});addEventListener('resize',kick,{passive:true});
   window.visualViewport?.addEventListener('resize',kick,{passive:true});
-  document.addEventListener('visibilitychange',()=>{specs.forEach(s=>s.last=0);kick()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)finish(true,false);else kick()});
+  document.querySelectorAll('[data-info],[data-film]').forEach(b=>b.addEventListener('click',()=>finish(true)));
   dialog.addEventListener('close',kick);
   mobile.addEventListener('change',setup);reduced.addEventListener('change',setup);
   setup();
