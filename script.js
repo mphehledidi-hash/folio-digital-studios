@@ -388,7 +388,7 @@ configure();
         if(q.r.bottom<=q.top){reveal(s,false);continue}
         if(q.r.top<q.bottom+q.height*1.25){
           s.state='waiting';makeStage(s);void preload(s);
-          s.timer=setTimeout(()=>{if(s.state==='waiting')reveal(s,false)},6500);
+
         }
       }
       if(!s.stage)continue;
@@ -396,9 +396,10 @@ configure();
       // Scrolling remains native; if the visitor passes the animation, immediately
       // reveal every corresponding card rather than hiding or blocking content.
       if(v.r.bottom<v.top){reveal(s,false);continue}
-      if(s.state==='waiting'&&s.blob&&v.visible>=Math.min(v.r.height*.52,v.height*.45)){
-        clearTimeout(s.timer);playScene(s);
-      }
+      if(s.state==='waiting'&&v.visible>=Math.min(v.r.height*.52,v.height*.45)){
+        if(s.blob){clearTimeout(s.timer);s.timer=0;playScene(s)}
+        else if(!s.timer)s.timer=setTimeout(()=>{if(s.state==='waiting')reveal(s,false)},6500);
+      }else if(s.state==='waiting'&&s.timer){clearTimeout(s.timer);s.timer=0}
     }
   }
   function schedule(){if(enabled&&!scheduled)scheduled=requestAnimationFrame(tick)}
