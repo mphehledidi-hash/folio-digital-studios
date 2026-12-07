@@ -1,0 +1,6 @@
+/* Provisional showcase selection — review before production. */
+window.FolioPortfolioData=Object.freeze([
+  {id:'daily-grind',name:'The Daily Grind',category:'Hospitality / digital experience',description:'A coffee-led digital experience with immersive motion, tactile details and a menu designed for discovery.',tags:['Art direction','Web development','Scroll animation'],url:'https://tdg-website-ebc.pages.dev/',accent:'#e88742'},
+  {id:'tshepiso',name:'Tshepiso Seth',category:'Personal brand / legal & lifestyle',description:'Two worlds, one identity. An editorial experience bringing professional practice and a passion for coffee into one distinctive personal presence.',tags:['Personal branding','Editorial design','Interactive experience'],url:'https://tshepiso-personal-website.pages.dev/',accent:'#c9a47b'},
+  {id:'matty',name:'Matty',category:'Personal brand / portfolio',description:'A cinematic personal website built around visual storytelling, immersive imagery and a considered presentation of work.',tags:['Visual storytelling','Responsive design','Motion'],url:'https://mattywebsite-8ci.pages.dev/',accent:'#a7b4d2'}
+]);

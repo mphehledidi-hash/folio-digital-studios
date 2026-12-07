@@ -1,0 +1,42 @@
+name: Capture portfolio previews
+on:
+  push:
+    branches: [portfolio-preview]
+    paths:
+      - '.github/workflows/capture-portfolio.yml'
+      - 'scripts/capture-portfolio.cjs'
+      - 'portfolio-data.js'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/portfolio-preview'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install capture tooling
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y webp
+      - name: Capture actual website previews
+        run: |
+          node scripts/capture-portfolio.cjs
+          shopt -s nullglob
+          for f in assets/portfolio/*.png; do
+            cwebp -quiet -q 85 "$f" -o "${f%.png}.webp"
+            rm "$f"
+          done
+      - name: Commit previews to preview branch only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! compgen -G 'assets/portfolio/*.webp' >/dev/null; then exit 0; fi
+          git add assets/portfolio/*.webp
+          git diff --cached --quiet && exit 0
+          git commit -m "Capture real desktop and mobile portfolio previews"
+          git pull --rebase origin portfolio-preview
+          git push origin HEAD:portfolio-preview
