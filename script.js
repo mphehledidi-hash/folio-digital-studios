@@ -71,7 +71,7 @@ function render() {
     if (i === indicated) link.setAttribute('aria-current', 'true');
     else link.removeAttribute('aria-current');
   });
-  railLink.hash = ['#form', '#core', '#drop'][indicated];
+  railLink.hash = ['#form', '#folio-work', '#drop'][indicated];
   railLink.textContent = indicated === 2 ? 'BACK TO TOP ↑' : 'SCROLL ↓';
 }
 
@@ -222,8 +222,24 @@ async function startTransition(target,{intro=false,writeHash=true}={}){
     updatePlaybackControl();
   }catch{if(request===navigationRequest)fallback(target)}
 }
+/* Portfolio handoff: the original three film scenes remain intact. */
+function enterWork(fromEnd=false){
+  const portfolio=window.FolioPortfolio;
+  if(!cinema||!portfolio||!portfolio.enter(fromEnd,dir=>{
+    const destination=dir>0?2:1;
+    if(settledScene===destination){setSceneHash(destination);return}
+    if(transition||toggle.disabled)void jump(destination);
+    else void startTransition(destination);
+  }))return false;
+  history.replaceState(null,'',location.pathname+location.search+'#folio-work');
+  return true;
+}
+function leaveWork(){window.FolioPortfolio?.leave()}
 function advance(direction){
-  if(!cinema||dialog.open||transition||toggle.disabled)return false;
+  if(!cinema||dialog.open)return false;
+  if(window.FolioPortfolio?.isActive())return window.FolioPortfolio.step(direction);
+  if(transition||toggle.disabled)return false;
+  if((settledScene===1&&direction===1)||(settledScene===2&&direction===-1)){if(enterWork(direction<0))return true}
   const next=settledScene+direction;
   if(next<0||next>=sections.length)return false;
   void startTransition(next);return true;
@@ -242,7 +258,7 @@ function resumeTransition(){
 function configure(){
   const next=desktop.matches&&!reduced.matches&&!videoFailed;
   if(next===cinema)return;
-  cancelTransition();cinema=next;
+  leaveWork();cancelTransition();cinema=next;
   document.documentElement.classList.toggle('cinematic',next);
   active=-2;lastRenderedTime=-1;settledScene=-1;
   gestureTime=0;gestureSum=0;gestureUsed=false;
@@ -251,14 +267,21 @@ function configure(){
     video.muted=true;video.loop=false;video.preload='auto';
     collect();frame();window.scrollTo(0,0);
     const i=sections.findIndex(s=>'#'+s.id===location.hash);
-    if(i>=0)void jump(i,false);
+    if(location.hash==='#folio-work'){void jump(1,false);enterWork(false)}
+    else if(i>=0)void jump(i,false);
     else void startTransition(0,{intro:true,writeHash:false});
   }else{
     video.pause();animations=[];video.playbackRate=1;
     sections.forEach(section=>{section.inert=false;section.removeAttribute('aria-hidden')});
   }
+  window.FolioPortfolio?.refresh();
 }
 function go(hash){
+  if(hash==='#folio-work'){
+    if(cinema){if(window.FolioPortfolio?.isActive())return true;if(transition||toggle.disabled||settledScene<0){void jump(1,false)}return enterWork(settledScene===2)}
+    document.querySelector('#folio-work')?.scrollIntoView({behavior:reduced.matches?'instant':'smooth'});return true;
+  }
+  if(window.FolioPortfolio?.isActive())leaveWork();
   const i=sections.findIndex(section=>'#'+section.id===hash);
   if(i<0)return false;
   if(cinema){
@@ -284,7 +307,7 @@ controls.querySelector('.replay').addEventListener('click',()=>{
 document.querySelectorAll('a[href^="#"]').forEach(link=>link.addEventListener('click',event=>{
   if(go(link.hash)){event.preventDefault();if(location.hash!==link.hash)history.pushState(null,'',link.hash)}
 }));
-addEventListener('popstate',()=>{if(cinema){const i=sections.findIndex(s=>'#'+s.id===location.hash);void jump(Math.max(0,i),false)}else go(location.hash||'#drop')});
+addEventListener('popstate',()=>{if(location.hash==='#folio-work'){go(location.hash);return}if(cinema){leaveWork();const i=sections.findIndex(s=>'#'+s.id===location.hash);void jump(Math.max(0,i),false)}else go(location.hash||'#drop')});
 /* Ignore a trackpad's momentum tail, even if the next scene finishes during it. */
 addEventListener('wheel',event=>{
   if(!cinema||dialog.open||event.ctrlKey)return;
@@ -293,7 +316,7 @@ addEventListener('wheel',event=>{
   const now=performance.now(),delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1);
   if(now-gestureTime>230){gestureSum=0;gestureUsed=false}
   gestureTime=now;
-  if(transition||toggle.disabled){gestureUsed=true;return}
+  if((transition||toggle.disabled)&&!window.FolioPortfolio?.isActive()){gestureUsed=true;return}
   if(gestureUsed)return;
   if(gestureSum&&Math.sign(delta)!==Math.sign(gestureSum))gestureSum=0;
   gestureSum+=delta;
@@ -304,8 +327,8 @@ addEventListener('keydown',event=>{
   if(event.target?.closest?.('a,button,input,textarea,select,[contenteditable]'))return;
   const d=['ArrowDown','PageDown',' '].includes(event.key)?1:['ArrowUp','PageUp'].includes(event.key)?-1:0;
   if(d){event.preventDefault();advance(d)}
-  else if(event.key==='Home'){event.preventDefault();void jump(0)}
-  else if(event.key==='End'){event.preventDefault();void jump(2)}
+  else if(event.key==='Home'){event.preventDefault();leaveWork();void jump(0)}
+  else if(event.key==='End'){event.preventDefault();leaveWork();void jump(2)}
 });
 document.querySelectorAll('[data-info],[data-film]').forEach(button=>button.addEventListener('click',()=>{
   if(cinema&&dialog.open&&transition){resumeAfterDialog=!transition.paused;pauseTransition()}
