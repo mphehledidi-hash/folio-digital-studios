@@ -180,3 +180,11 @@
   .folio-formation-preparing{background:radial-gradient(ellipse at center,#25272a 0%,#17191c 73%)}
 }
 @media(max-width:800px) and (prefers-reduced-motion:reduce){.folio-formation{display:none!important}.folio-forming{display:revert!important}.folio-formation-result{animation:none!important}}
+
+/* Desktop edge-to-edge fit: identical geometry for the film, stills and all UI layers.
+   Retain the height-fit scale vertically so no header, footer or navigation is clipped. */
+@media(min-width:801px){
+  .stage,.cinematic .cinema-background{
+    transform:translate(-50%,-50%) scale(var(--desktop-scale-x,var(--scale,1)),var(--scale,1));
+  }
+}
