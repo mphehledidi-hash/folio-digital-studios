@@ -43,13 +43,13 @@
   }
   function loadVisible(){
     const screens=deck.querySelectorAll('.work-screen');
-    if(desktop.matches||!('IntersectionObserver' in window)){screens.forEach(s=>s._workLoad());return}
+    if(active||!('IntersectionObserver' in window)){screens.forEach(s=>s._workLoad());return}
     observer=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target._workLoad();observer.unobserve(e.target)}})},{rootMargin:'240px'});
     screens.forEach(s=>observer.observe(s));
   }
   function render(){
     cleanup();
-    if(desktop.matches&&!reduced.matches){const el=slide(projects[selected]);if(active)el.classList.add('is-entering');deck.append(el)}
+    if(desktop.matches&&!reduced.matches&&document.documentElement.classList.contains('cinematic')){const el=slide(projects[selected]);if(active)el.classList.add('is-entering');deck.append(el)}
     else projects.forEach(p=>deck.append(slide(p)));
     count.textContent=pad(selected+1)+' / '+pad(projects.length);
     progress.replaceChildren();
@@ -66,22 +66,24 @@
     if(!desktop.matches||!document.documentElement.classList.contains('cinematic'))return false;
     clearTimeout(timer);++epoch;changing=false;active=true;exit=onExit;selected=fromEnd?projects.length-1:0;
     root.classList.add('work-active');document.documentElement.classList.add('work-open');root.scrollTop=0;render();
+    document.querySelectorAll('.cinema-viewport > .screen,.persistent-wrap').forEach(el=>{el._workOldInert=el.inert;el.inert=true});
     root.querySelector('.work-kicker').focus({preventScroll:true});return true;
   }
   function leave(){
-    clearTimeout(timer);++epoch;changing=false;active=false;exit=null;root.classList.remove('work-active');document.documentElement.classList.remove('work-open');cleanup();
+    if(!active)return;
+    clearTimeout(timer);++epoch;changing=false;active=false;exit=null;root.classList.remove('work-active');document.documentElement.classList.remove('work-open');document.querySelectorAll('.cinema-viewport > .screen,.persistent-wrap').forEach(el=>{if(el._workOldInert!==undefined){el.inert=el._workOldInert;delete el._workOldInert}});cleanup();
   }
   function step(dir){
     if(!active||changing)return false;
-    const next=selected+dir;if(next>=0&&next<projects.length)return show(next);
+    const next=selected+dir;if(next>=0&&next<projects.length){root.scrollTop=0;return show(next)}
     const cb=exit;leave();cb?.(dir);return true;
   }
   root.querySelector('[data-work-prev]').onclick=()=>step(-1);
   root.querySelector('[data-work-next]').onclick=()=>step(1);
-  root.querySelector('[data-work-exit]').onclick=()=>{if(active){const cb=exit;leave();cb?.(1)}};
+  root.querySelector('[data-work-exit]').onclick=()=>{if(active){const cb=exit;leave();cb?.(1)}else document.querySelector('#core')?.scrollIntoView({behavior:reduced.matches?'instant':'smooth'})};
   function layout(){if(active)leave();render()}
   desktop.addEventListener('change',layout);reduced.addEventListener('change',layout);
-  window.FolioPortfolio={enter,leave,step,isActive:()=>active,refresh:()=>{if(!active)render()}};
+  window.FolioPortfolio={enter,leave,step,isActive:()=>active,canScroll:dir=>active&&(dir>0?root.scrollTop+root.clientHeight<root.scrollHeight-2:root.scrollTop>2),refresh:()=>{if(!active)render()}};
   // Main cinematic class is applied by the existing controller after this module loads.
   requestAnimationFrame(()=>{if(!active)render()});
 })();
