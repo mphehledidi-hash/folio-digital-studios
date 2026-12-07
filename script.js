@@ -278,7 +278,7 @@ function configure(){
 }
 function go(hash){
   if(hash==='#folio-work'){
-    if(cinema){if(window.FolioPortfolio?.isActive())return true;if(transition||toggle.disabled||settledScene<0){void jump(1,false)}return enterWork(settledScene===2)}
+    if(cinema){if(window.FolioPortfolio?.isActive())return true;const fromEnd=settledScene===2;if(transition||toggle.disabled||settledScene<1){void jump(1,false)}return enterWork(fromEnd)}
     document.querySelector('#folio-work')?.scrollIntoView({behavior:reduced.matches?'instant':'smooth'});return true;
   }
   if(window.FolioPortfolio?.isActive())leaveWork();
