@@ -9,7 +9,7 @@ document.querySelectorAll('[data-info]').forEach(el=>el.addEventListener('click'
 document.querySelectorAll('[data-film]').forEach(el=>el.addEventListener('click',()=>{content.replaceChildren();const h=document.createElement('h2'),v=document.createElement('video');h.textContent='Folio Design Studio — Studio film';v.src=filmURL || 'assets/molt-film.mp4';v.controls=true;v.playsInline=true;v.preload='metadata';content.append(h,v);dialog.classList.add('film-dialog');dialog.showModal();v.play().catch(()=>{});}));dialog.addEventListener('close',()=>{content.querySelectorAll('video').forEach(v=>{v.pause();v.removeAttribute('src');v.load()});dialog.classList.remove('film-dialog')});
 dialog.querySelector('.close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
 
-/* Original Figma timeline, driven by the actual video clock, not scroll. */
+/* Original Figma timeline, advanced by discrete desktop scroll gestures. */
 const video=document.querySelector('#cinema-video'),viewport=document.querySelector('.cinema-viewport');
 const desktop=matchMedia('(min-width: 801px)');
 const duration=38.25,stops=[9.3,21.5,35.5];
@@ -28,6 +28,7 @@ document.querySelectorAll('.metal-card h3').forEach(h=>{const s=document.createE
 const number=document.querySelector('[data-count]');number.classList.add('final-number');
 const roll=document.createElement('span');roll.className='roll-numbers';roll.setAttribute('aria-hidden','true');roll.innerHTML='<span class="roll08">01</span><span class="roll19">02</span><span class="roll31">03</span>';number.parentElement.append(roll);
 let cinema = false;
+let settledScene=-1,transition=null,reverseRAF=0,gestureTime=0,gestureSum=0,gestureUsed=false;
 let animations = [];
 let raf = 0;
 let active = -2;
@@ -76,13 +77,14 @@ function render() {
 
 function frame() {
   if (!cinema) return;
+  if(transition?.direction===1&&!video.seeking&&video.currentTime>=transition.end-.035){settleTransition()}
   render();
   raf = requestAnimationFrame(frame);
 }
 
 function updatePlaybackControl() {
-  toggle.textContent = video.paused ? 'Play' : 'Pause';
-  toggle.setAttribute('aria-label', `${video.paused ? 'Play' : 'Pause'} animation`);
+  toggle.textContent = transition ? (transition.paused?'Resume':'Pause') : (settledScene===2?'Back to top':'Next section');
+  toggle.setAttribute('aria-label',toggle.textContent);
 }
 
 async function play() {
@@ -132,104 +134,187 @@ async function prepareSeek(time) {
   return mediaPreparation;
 }
 
-async function seek(time, shouldPlay = false) {
-  const request = ++navigationRequest;
-  video.pause();
-  status.textContent = 'Loading scene…';
-  toggle.disabled = true;
-  try {
-    await prepareSeek(time);
-    if (request !== navigationRequest || !cinema) return;
-    video.currentTime = time;
-    await waitForMedia('seeked', () => !video.seeking);
-    if (request !== navigationRequest || !cinema) return;
-    render();
-    if (shouldPlay) await play();
-  } catch {
-    if (request !== navigationRequest) return;
-    // Keep every section usable even when the film is unavailable.
-    videoFailed = true;
-    configure();
-    sections[stops.indexOf(time)]?.scrollIntoView();
-  } finally {
-    if (request === navigationRequest) {
-      status.textContent = '';
-      toggle.disabled = false;
-      updatePlaybackControl();
-    }
-  }
-}
 
-function configure() {
-  const next = desktop.matches && !reduced.matches && !videoFailed;
-  if (next === cinema) return;
-  cinema = next;
-  ++navigationRequest;
-  status.textContent = '';
-  toggle.disabled = false;
-  document.documentElement.classList.toggle('cinematic', next);
-  active = -2;
-  lastRenderedTime = -1;
+/* Each stage is a hold: scrolling advances one scene, never a looping film. */
+const starts=[0,11.85,25.1];
+const reverseEnds=[0,stops[0],stops[1]];
+function stopReverse(){if(reverseRAF)cancelAnimationFrame(reverseRAF);reverseRAF=0}
+function cancelTransition(){
+  ++navigationRequest;stopReverse();video.pause();transition=null;
+  status.textContent='';toggle.disabled=false;
+}
+function setSceneHash(i){
+  const hash='#'+sections[i].id;
+  if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash);
+}
+function fallback(i){
+  cancelTransition();videoFailed=true;configure();
+  sections[Math.max(0,Math.min(2,i))]?.scrollIntoView({behavior:'instant'});
+}
+function settleTransition(){
+  if(!transition||transition.finishing)return;
+  const job=transition;job.finishing=true;stopReverse();video.pause();
+  const request=navigationRequest;
+  const finish=()=>{
+    if(request!==navigationRequest||transition!==job||!cinema)return;
+    settledScene=job.target;transition=null;status.textContent='';toggle.disabled=false;
+    lastRenderedTime=-1;render();updatePlaybackControl();
+    if(job.writeHash)setSceneHash(settledScene);
+  };
+  if(Math.abs(video.currentTime-job.end)>.07){
+    video.currentTime=job.end;
+    waitForMedia('seeked',()=>!video.seeking).then(finish).catch(()=>{if(request===navigationRequest)fallback(job.target)});
+  }else finish();
+}
+async function position(time,request){
+  await prepareSeek(time);
+  if(request!==navigationRequest||!cinema)return false;
+  if(Math.abs(video.currentTime-time)>.025){
+    video.currentTime=time;
+    await waitForMedia('seeked',()=>!video.seeking);
+  }
+  if(request!==navigationRequest||!cinema)return false;
+  lastRenderedTime=-1;render();return true;
+}
+async function jump(i,writeHash=true){
+  if(!cinema)return;
+  cancelTransition();const request=navigationRequest;
+  status.textContent='Loading scene…';toggle.disabled=true;
+  try{
+    if(!await position(stops[i],request))return;
+    settledScene=i;if(writeHash)setSceneHash(i);
+    status.textContent='';toggle.disabled=false;updatePlaybackControl();
+  }catch{if(request===navigationRequest)fallback(i)}
+}
+function reverseFrame(job){
+  if(!cinema||transition!==job||job.paused||dialog.open||job.finishing)return;
+  if(video.currentTime<=job.end+.04){settleTransition();return}
+  if(video.seeking){reverseRAF=requestAnimationFrame(()=>reverseFrame(job));return}
+  // A serial seek prevents a backlog of video decode requests. UI tracks the decoded frame.
+  const now=performance.now();
+  if(now-(job.lastStep||0)<55){reverseRAF=requestAnimationFrame(()=>reverseFrame(job));return}
+  job.lastStep=now;video.currentTime=Math.max(job.end,video.currentTime-.13);
+  reverseRAF=requestAnimationFrame(()=>reverseFrame(job));
+}
+async function startTransition(target,{intro=false,writeHash=true}={}){
+  if(!cinema||transition||toggle.disabled||dialog.open||target<0||target>2)return;
+  const previous=settledScene;
+  if(!intro&&target===previous)return;
+  if(!intro&&Math.abs(target-previous)>1){void jump(target,writeHash);return}
+  cancelTransition();const request=navigationRequest;
+  const direction=intro||target>previous?1:-1;
+  const start=intro?0:direction===1?starts[target]:stops[previous];
+  const job={target,direction,end:stops[target],paused:false,finishing:false,writeHash,lastStep:0};
+  transition=job;status.textContent='Loading scene…';toggle.disabled=true;updatePlaybackControl();
+  try{
+    if(!await position(start,request))return;
+    status.textContent='';toggle.disabled=false;
+    if(direction===1){
+      video.playbackRate=intro?1.35:1.85;
+      try{await video.play()}catch{
+        if(request!==navigationRequest)return;
+        // An autoplay-blocked intro must not leave the page stranded on a blank frame.
+        if(intro){void jump(target,writeHash);return}
+        job.paused=true;
+      }
+      if(request!==navigationRequest)return;
+      if(job.paused||dialog.open)video.pause();
+    }else if(!job.paused)reverseFrame(job);
+    updatePlaybackControl();
+  }catch{if(request===navigationRequest)fallback(target)}
+}
+function advance(direction){
+  if(!cinema||dialog.open||transition||toggle.disabled)return false;
+  const next=settledScene+direction;
+  if(next<0||next>=sections.length)return false;
+  void startTransition(next);return true;
+}
+function pauseTransition(){
+  if(!transition||transition.finishing)return;
+  transition.paused=true;video.pause();stopReverse();updatePlaybackControl();
+}
+function resumeTransition(){
+  if(!transition||transition.finishing||dialog.open)return;
+  const job=transition;job.paused=false;
+  if(job.direction===1)video.play().catch(()=>{if(transition===job){job.paused=true;updatePlaybackControl()}});
+  else reverseFrame(job);
+  updatePlaybackControl();
+}
+function configure(){
+  const next=desktop.matches&&!reduced.matches&&!videoFailed;
+  if(next===cinema)return;
+  cancelTransition();cinema=next;
+  document.documentElement.classList.toggle('cinematic',next);
+  active=-2;lastRenderedTime=-1;settledScene=-1;
+  gestureTime=0;gestureSum=0;gestureUsed=false;
   cancelAnimationFrame(raf);
-  if (next) {
-    video.muted = true;
-    video.loop = true;
-    video.preload = 'auto';
-    collect();
-    frame();
-    window.scrollTo(0, 0);
-    if (sections.some(s => '#' + s.id === location.hash)) go(location.hash);
-    else play();
-  } else {
-    video.pause();
-    animations = [];
-    sections.forEach(section => {
-      section.inert = false;
-      section.removeAttribute('aria-hidden');
-    });
+  if(next){
+    video.muted=true;video.loop=false;video.preload='auto';
+    collect();frame();window.scrollTo(0,0);
+    const i=sections.findIndex(s=>'#'+s.id===location.hash);
+    if(i>=0)void jump(i,false);
+    else void startTransition(0,{intro:true,writeHash:false});
+  }else{
+    video.pause();animations=[];video.playbackRate=1;
+    sections.forEach(section=>{section.inert=false;section.removeAttribute('aria-hidden')});
   }
 }
-
-function go(hash) {
-  const i = sections.findIndex(section => '#' + section.id === hash);
-  if (i < 0) return false;
-  if (cinema) void seek(stops[i]);
-  else sections[i].scrollIntoView({behavior: reduced.matches ? 'instant' : 'smooth'});
+function go(hash){
+  const i=sections.findIndex(section=>'#'+section.id===hash);
+  if(i<0)return false;
+  if(cinema){
+    if(transition||toggle.disabled||settledScene<0){void jump(i,false)}
+    else if(i!==settledScene){void startTransition(i,{writeHash:false})}
+  }else sections[i].scrollIntoView({behavior:reduced.matches?'instant':'smooth'});
   return true;
 }
-
-video.addEventListener('error', () => { videoFailed = true; configure(); });
-video.addEventListener('play', updatePlaybackControl);
-video.addEventListener('pause', updatePlaybackControl);
-video.addEventListener('seeked', render);
-toggle.addEventListener('click', () => video.paused ? play() : video.pause());
-controls.querySelector('.replay').addEventListener('click', () => {
-  history.replaceState(null, '', location.pathname + location.search);
-  void seek(0, true);
+video.addEventListener('error',()=>{if(cinema)fallback(transition?.target??Math.max(0,settledScene));else videoFailed=true});
+video.addEventListener('play',updatePlaybackControl);
+video.addEventListener('pause',updatePlaybackControl);
+video.addEventListener('seeked',render);
+video.addEventListener('ended',()=>{if(transition)settleTransition()});
+toggle.addEventListener('click',()=>{
+  if(transition){transition.paused?resumeTransition():pauseTransition()}
+  else if(settledScene===2)void jump(0);
+  else advance(1);
 });
-document.querySelectorAll('a[href^="#"]').forEach(link => link.addEventListener('click', event => {
-  if (go(link.hash)) {
-    event.preventDefault();
-    if (location.hash !== link.hash) history.pushState(null, '', link.hash);
-  }
-}));
-addEventListener('popstate', () => go(location.hash || '#drop'));
-addEventListener('hashchange', () => go(location.hash || '#drop'));
-document.querySelectorAll('[data-info],[data-film]').forEach(button => button.addEventListener('click', () => {
-  if (cinema && dialog.open) {
-    resumeAfterDialog = !video.paused;
-    video.pause();
-  }
-}));
-dialog.addEventListener('close', () => {
-  if (cinema && resumeAfterDialog) play();
-  resumeAfterDialog = false;
+controls.querySelector('.replay').addEventListener('click',()=>{
+  history.replaceState(null,'',location.pathname+location.search);
+  cancelTransition();settledScene=-1;void startTransition(0,{intro:true,writeHash:false});
 });
-desktop.addEventListener('change', configure);
-reduced.addEventListener('change', configure);
+document.querySelectorAll('a[href^="#"]').forEach(link=>link.addEventListener('click',event=>{
+  if(go(link.hash)){event.preventDefault();if(location.hash!==link.hash)history.pushState(null,'',link.hash)}
+}));
+addEventListener('popstate',()=>{if(cinema){const i=sections.findIndex(s=>'#'+s.id===location.hash);void jump(Math.max(0,i),false)}else go(location.hash||'#drop')});
+/* Ignore a trackpad's momentum tail, even if the next scene finishes during it. */
+addEventListener('wheel',event=>{
+  if(!cinema||dialog.open||event.ctrlKey)return;
+  if(Math.abs(event.deltaX)>Math.abs(event.deltaY))return;
+  if(event.cancelable)event.preventDefault();
+  const now=performance.now(),delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1);
+  if(now-gestureTime>230){gestureSum=0;gestureUsed=false}
+  gestureTime=now;
+  if(transition||toggle.disabled){gestureUsed=true;return}
+  if(gestureUsed)return;
+  if(gestureSum&&Math.sign(delta)!==Math.sign(gestureSum))gestureSum=0;
+  gestureSum+=delta;
+  if(Math.abs(gestureSum)>=42){gestureUsed=true;advance(Math.sign(gestureSum));gestureSum=0}
+},{passive:false});
+addEventListener('keydown',event=>{
+  if(!cinema||dialog.open||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.repeat)return;
+  if(event.target?.closest?.('a,button,input,textarea,select,[contenteditable]'))return;
+  const d=['ArrowDown','PageDown',' '].includes(event.key)?1:['ArrowUp','PageUp'].includes(event.key)?-1:0;
+  if(d){event.preventDefault();advance(d)}
+  else if(event.key==='Home'){event.preventDefault();void jump(0)}
+  else if(event.key==='End'){event.preventDefault();void jump(2)}
+});
+document.querySelectorAll('[data-info],[data-film]').forEach(button=>button.addEventListener('click',()=>{
+  if(cinema&&dialog.open&&transition){resumeAfterDialog=!transition.paused;pauseTransition()}
+}));
+dialog.addEventListener('close',()=>{if(cinema&&resumeAfterDialog)resumeTransition();resumeAfterDialog=false});
+desktop.addEventListener('change',configure);
+reduced.addEventListener('change',configure);
 configure();
-
-
 
 /* Mobile motion: measure stable viewport entry; never animate the italic words. */
 (function mobileExperience(){
