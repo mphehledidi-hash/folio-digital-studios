@@ -231,3 +231,45 @@
   .contact-panel{height:auto;min-height:155px}
   .contact-panel>div{margin-bottom:14px}
 }
+
+/* Folio typography and service-copy refinement. Keep original liquid timeline and geometry. */
+.brand-name{gap:4px}
+.brand-sub{color:var(--accent);font-weight:600}
+#drop .nav,#drop .nav>a,#drop .nav>button,
+#core .core-nav,#core .core-nav>a,#core .core-nav>button,
+#drop .access{color:#000}
+#drop .access{font-weight:600}
+.model-title strong{font-weight:600}
+.model-title small{font-weight:600}
+.model-intro{font-weight:500;color:#15181b}
+@media(min-width:801px){
+  .stage .brand{font-size:43px;letter-spacing:1.4px}
+  .stage .brand-sub{font-size:17px;letter-spacing:.2px}
+  #drop .access{font-size:23px;gap:12px}
+  #drop .access .arrow{width:17px;height:17px}
+  #drop .nav{font-size:18px;font-weight:600;gap:42px}
+  /* The closing navigation originally sits on a dark ground; chrome backing keeps the requested black lettering legible. */
+  #core .core-nav{padding:12px 17px;gap:27px;border-radius:100px;background:linear-gradient(180deg,#e8ebed,#b6bbc1 46%,#d3d6da 63%,#969ca4);border:1px solid #e9ebee;box-shadow:inset 0 1px 3px #fff8,0 4px 10px #0004;font-weight:600}
+  #drop .model-title strong{font-size:42px;line-height:1}
+  #drop .model-title small{font-size:20px;line-height:1.15}
+  #drop .model-intro{top:99px;width:374px;max-width:58%;font-size:23px;line-height:1.34}
+  #form .metal-card p{top:auto;bottom:118px;width:calc(100% - 18px);max-width:380px;font-size:21px;line-height:1.42;letter-spacing:-.15px}
+}
+@media(max-width:800px){
+  #drop .brand{font-size:clamp(27px,7vw,36px);letter-spacing:1px}
+  #drop .brand .brand-sub{font-size:clamp(11px,3.3vw,15px);letter-spacing:0}
+  #drop .brand:before{width:23px;height:23px;margin-right:8px}
+  #drop .access{font-size:clamp(14px,3.9vw,18px);padding:10px 12px}
+  #drop .nav>*{color:#000;font-weight:600}
+  #drop .model-title strong{font-size:clamp(26px,11cqw,48px);line-height:1}
+  #drop .model-title small{font-size:clamp(13px,5.2cqw,22px)}
+  #drop .model-intro{width:67%;font-size:clamp(14px,5.3cqw,22px);line-height:1.36}
+  #drop .model{min-height:clamp(350px,105vw,530px)}
+  #form .cards .metal-card{min-height:clamp(340px,112vw,560px);grid-template-rows:auto auto minmax(8px,1fr) auto auto}
+  #form .metal-card p{font-size:clamp(13px,5.4cqw,21px);line-height:1.45;letter-spacing:-.1px;overflow-wrap:break-word}
+}
+@media(max-width:360px){
+  #drop .brand{font-size:25px;letter-spacing:.5px}
+  #drop .brand .brand-sub{font-size:11px}
+  #drop .access{font-size:13px;gap:5px;padding-inline:10px}
+}
