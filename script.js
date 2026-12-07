@@ -267,7 +267,7 @@ configure();
     if(played.has(item.el))return;
     played.add(item.el);
     item.el.style.setProperty('--mobile-delay',item.delay+'ms');
-    item.el.classList.add('mobile-enter-'+item.kind);
+    if(!item.el.matches('#drop .model,#form .metal-card,#core .core-center'))item.el.classList.add('mobile-enter-'+item.kind);
     // Remove the animation class after completion so it never affects normal layout.
     const timer=setTimeout(()=>{
       timers.delete(timer);item.el.classList.remove('mobile-enter-'+item.kind);item.el.style.removeProperty('--mobile-delay');
@@ -280,7 +280,7 @@ configure();
         if(!enabled)return;
         if(value)count(value,s=>value.textContent=s,Number(value.dataset.count||3),850,2);
         if(dial&&dial.firstChild?.nodeType===3)count(dial,s=>dial.firstChild.nodeValue=s,100,1050);
-      },220);
+      },4200);
       timers.add(t);
     }
   }
@@ -326,146 +326,103 @@ configure();
   setup();
 })();
 
-/* Play the actual Figma film in individual mobile surfaces, never as a separate panel. */
-(function mobileLiquidMetal(){
+
+/* Six independent sprite sequences from the original 1920x1080 film. */
+(function mobileLiquidFrames(){
   const mobile=matchMedia('(max-width:800px)');
+  const FPS=10,COLUMNS=8;
   const specs=[
-    {sel:'#drop .nav',from:3.1,to:6.1,crop:[300,34,359,64],rate:1.4},
-    {sel:'#drop .model',from:3.5,to:6.55,crop:[510,126,400,355],rate:1.35},
-    {sel:'#form .metal-card[data-card=flow]',from:15.1,to:19.3,crop:[57,139,274,334],rate:1.65},
-    {sel:'#form .metal-card[data-card=fuse]',from:15.1,to:19.3,crop:[350,139,270,334],rate:1.65},
-    {sel:'#form .metal-card[data-card=forge]',from:15.1,to:19.3,crop:[637,139,265,334],rate:1.65},
-    {sel:'#core .core-center',from:26.6,to:32.5,crop:[316,132,326,326],rate:1.8}
-  ].map(s=>({...s,el:document.querySelector(s.sel)})).filter(s=>s.el);
-  let player=null,layer=null,current=null,enabled=false,busy=false,blocked=false,completed=new Set(),frameId=0,loadTimer=0,attempt=0,sourceBlob=null,blobLoading=null;
-  const W=960,H=540;
-  function visible(s){
-    const r=s.el.getBoundingClientRect(),vh=window.visualViewport?.height||innerHeight;
-    return r.width>0&&r.top<vh*.86&&r.bottom>Math.min(90,vh*.14);
+    ['#drop .nav','nav',352,64,40],
+    ['#drop .model','hero',360,320,40],
+    ['#form .metal-card[data-card=flow]','design',272,332,56],
+    ['#form .metal-card[data-card=fuse]','build',272,332,56],
+    ['#form .metal-card[data-card=forge]','motion',272,332,56],
+    ['#core .core-center','core',320,320,64]
+  ].map(([sel,name,w,h,frames])=>({el:document.querySelector(sel),name,w,h,frames,img:null,ready:false,failed:false,canvas:null,ctx:null,elapsed:0,last:0,frame:-1,played:false,wasAway:false,loading:false,settleTimer:0})).filter(s=>s.el);
+  let enabled=false,raf=0,dirty=true;
+  function load(s){
+    if(s.loading||s.ready||s.failed)return;
+    s.loading=true;
+    const img=new Image();
+    img.decoding='async';
+    img.onload=()=>{s.img=img;s.ready=true;s.loading=false;kick()};
+    img.onerror=()=>{s.failed=true;s.loading=false;kick()};
+    img.src='assets/liquid/'+s.name+'.webp';
   }
-  function clearCurrent(finish=false){
-    ++attempt;clearTimeout(loadTimer);
-    if(frameId)cancelAnimationFrame(frameId);frameId=0;
-    if(player)player.pause();
-    if(current){
-      current.el.classList.remove('liquid-running');
-      if(finish)completed.add(current.el);
+  function visibility(s,vh){
+    const r=s.el.getBoundingClientRect();
+    if(!r.width||!r.height)return {inView:false,away:true};
+    const visible=Math.max(0,Math.min(r.bottom,vh)-Math.max(r.top,0));
+    return {inView:visible>=Math.min(r.height*.48,vh*.45)&&r.top<vh*.78&&r.bottom>vh*.12,away:r.bottom< -60||r.top>vh+60};
+  }
+  function draw(s,i){
+    if(i===s.frame||!s.ctx||!s.img)return;
+    s.ctx.drawImage(s.img,(i%COLUMNS)*s.w,Math.floor(i/COLUMNS)*s.h,s.w,s.h,0,0,s.w,s.h);
+    s.frame=i;
+  }
+  function begin(s){
+    if(!s.ready||s.canvas)return;
+    const canvas=document.createElement('canvas');canvas.className='liquid-frames';canvas.width=s.w;canvas.height=s.h;
+    canvas.setAttribute('aria-hidden','true');
+    const ctx=canvas.getContext('2d',{alpha:false});if(!ctx){s.failed=true;return}
+    s.canvas=canvas;s.ctx=ctx;s.frame=-1;s.last=0;s.elapsed=0;s.el.classList.add('liquid-running');
+    draw(s,0);s.el.append(canvas);
+  }
+  function clear(s){
+    clearTimeout(s.settleTimer);s.settleTimer=0;
+    s.canvas?.remove();s.canvas=null;s.ctx=null;s.last=0;s.elapsed=0;s.frame=-1;
+    s.el.classList.remove('liquid-running','liquid-soft-fallback');
+  }
+  function finish(s){
+    s.played=true;s.last=0;
+    if(!s.canvas)return;
+    s.canvas.classList.add('is-settled');
+    s.settleTimer=setTimeout(()=>clear(s),450);
+  }
+  function step(now){
+    raf=0;
+    if(!enabled||document.hidden||dialog.open){specs.forEach(s=>s.last=0);return}
+    const vh=window.visualViewport?.height||innerHeight;
+    let running=false;
+    for(const s of specs){
+      const vis=visibility(s,vh);
+      if(vis.away){
+        if(s.canvas){clear(s)}
+        if(s.played)s.wasAway=true;
+        continue;
+      }
+      if(!vis.inView){s.last=0;continue}
+      if(s.wasAway){clear(s);s.wasAway=false;s.played=false}
+      if(s.played)continue;
+      if(s.failed){
+        s.played=true;s.el.classList.add('liquid-soft-fallback');
+        s.settleTimer=setTimeout(()=>s.el.classList.remove('liquid-soft-fallback'),1850);
+        continue;
+      }
+      if(!s.ready){load(s);continue}
+      if(!s.canvas)begin(s);
+      if(!s.canvas)continue;
+      // Accumulate only time actually spent in the visible area, including after scrolling stops.
+      if(s.last)s.elapsed+=Math.min(100,now-s.last);
+      s.last=now;
+      const i=Math.min(s.frames-1,Math.floor(s.elapsed*FPS/1000));
+      draw(s,i);
+      if(s.elapsed>=s.frames/FPS*1000)finish(s);
+      else running=true;
     }
-    layer?.remove();layer=null;current=null;busy=false;
+    if(running)kick();
   }
-  function makePlayer(){
-    if(player)return;
-    player=document.createElement('video');
-    player.muted=true;player.defaultMuted=true;player.playsInline=true;player.preload='auto';
-    player.setAttribute('muted','');player.setAttribute('playsinline','');player.setAttribute('webkit-playsinline','');
-    player.setAttribute('aria-hidden','true');player.disablePictureInPicture=true;
-    player.src=filmSource;
-  }
-  function ready(event,test,token){
-    if(token!==attempt)return Promise.reject(new Error('Cancelled'));
-    if(test())return Promise.resolve();
-    return new Promise((resolve,reject)=>{
-      const clean=()=>{clearTimeout(timer);player.removeEventListener(event,ok);player.removeEventListener('error',bad)};
-      const ok=()=>{clean();token===attempt?resolve():reject(new Error('Cancelled'))};
-      const bad=()=>{clean();reject(new Error('Video not ready'))};
-      const timer=setTimeout(bad,6500);
-      player.addEventListener(event,ok,{once:true});player.addEventListener('error',bad,{once:true});
-    });
-  }
-  function seekable(t){
-    for(let i=0;i<player.seekable.length;i++)if(t>=player.seekable.start(i)&&t<=player.seekable.end(i))return true;
-    return false;
-  }
-  async function makeSeekable(t,token){
-    await ready('loadedmetadata',()=>player.readyState>=1,token);
-    if(seekable(t)||sourceBlob)return;
-    if(!blobLoading)blobLoading=fetch(filmSource).then(r=>{if(!r.ok)throw new Error('Film unavailable');return r.blob()}).then(b=>sourceBlob=URL.createObjectURL(b)).catch(e=>{blobLoading=null;throw e});
-    const url=await blobLoading;
-    if(token!==attempt)throw new Error('Cancelled');
-    if(player.src!==url){player.src=url;player.load()}
-    await ready('loadedmetadata',()=>player.readyState>=1,token);
-  }
-  function finish(token){
-    if(token!==attempt||!current)return;
-    player.pause();
-    const oldLayer=layer,oldCurrent=current;
-    completed.add(oldCurrent.el);
-    oldLayer.classList.add('liquid-leave');
-    loadTimer=setTimeout(()=>{if(token===attempt){clearCurrent(true);schedule()}},250);
-  }
-  function monitor(token){
-    if(token!==attempt||!current)return;
-    if(!visible(current)||dialog.open||document.hidden){clearCurrent(false);schedule();return}
-    if(player.currentTime>=current.to-.04||player.ended){finish(token);return}
-    frameId=requestAnimationFrame(()=>monitor(token));
-  }
-  function fallback(s){
-    s.el.classList.add('liquid-fallback');setTimeout(()=>s.el.classList.remove('liquid-fallback'),900);
-  }
-  async function start(s){
-    busy=true;current=s;const token=++attempt;
-    makePlayer();
-    layer=document.createElement('span');layer.className='liquid-surface liquid-wait';layer.setAttribute('aria-hidden','true');
-    const [x,y,w,h]=s.crop;
-    Object.assign(player.style,{width:(W/w*100)+'%',height:(H/h*100)+'%',left:(-x/w*100)+'%',top:(-y/h*100)+'%'});
-    layer.append(player);s.el.append(layer);
-    // Show a readable still until the video has really decoded its first frame.
-    try{
-      await makeSeekable(s.from,token);
-      if(token!==attempt)return;
-      player.currentTime=s.from;
-      await ready('seeked',()=>!player.seeking&&player.readyState>=2,token);
-      if(token!==attempt)return;
-      player.playbackRate=s.rate;
-      await player.play();
-      if(token!==attempt)return;
-      if(!visible(s)||dialog.open){clearCurrent(false);schedule();return}
-      s.el.classList.add('liquid-running');layer.classList.remove('liquid-wait');
-      monitor(token);
-    }catch(error){
-      if(token!==attempt)return;
-      const denied=error?.name==='NotAllowedError';
-      clearCurrent(false);
-      if(denied){blocked=true;fallback(s)}
-      else{completed.add(s.el);fallback(s);schedule()}
-    }
-  }
-  let scheduled=0;
-  function schedule(){
-    if(!enabled||scheduled)return;
-    scheduled=requestAnimationFrame(()=>{
-      scheduled=0;
-      if(!enabled||busy||blocked||dialog.open||document.hidden)return;
-      const candidate=specs.find(s=>!completed.has(s.el)&&visible(s));
-      if(candidate)void start(candidate);
-    });
-  }
-  function unlock(){
-    if(!enabled||!blocked)return;
-    blocked=false;
-    // Request playback synchronously on a real touch if iOS blocked autoplay.
-    if(player){
-      player.muted=true;
-      const promise=player.play();
-      promise?.then(()=>{if(!busy)player.pause();schedule()}).catch(()=>{blocked=true});
-    }else schedule();
-  }
-  function configureLiquid(){
+  function kick(){if(enabled&&!raf)raf=requestAnimationFrame(step)}
+  function setup(){
     enabled=mobile.matches&&!reduced.matches;
-    if(!enabled){clearCurrent(false);if(scheduled)cancelAnimationFrame(scheduled);scheduled=0;return}
-    blocked=false;schedule();
+    if(!enabled){if(raf)cancelAnimationFrame(raf);raf=0;specs.forEach(s=>{clear(s);s.played=false;s.wasAway=false});return}
+    // Load the small original frame atlases once, before the visitor reaches each card.
+    specs.forEach(load);kick();
   }
-  addEventListener('scroll',()=>{
-    if(current&&!visible(current)){clearCurrent(false)}
-    schedule();
-  },{passive:true});
-  addEventListener('resize',schedule,{passive:true});
-  window.visualViewport?.addEventListener('resize',schedule,{passive:true});
-  document.addEventListener('touchend',unlock,{passive:true});
-  document.addEventListener('pointerup',unlock,{passive:true});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearCurrent(false);else schedule()});
-  document.querySelectorAll('[data-info],[data-film]').forEach(b=>b.addEventListener('click',()=>clearCurrent(false)));
-  dialog.addEventListener('close',schedule);
-  mobile.addEventListener('change',configureLiquid);reduced.addEventListener('change',configureLiquid);
-  configureLiquid();
+  addEventListener('scroll',kick,{passive:true});addEventListener('resize',kick,{passive:true});
+  window.visualViewport?.addEventListener('resize',kick,{passive:true});
+  document.addEventListener('visibilitychange',()=>{specs.forEach(s=>s.last=0);kick()});
+  dialog.addEventListener('close',kick);
+  mobile.addEventListener('change',setup);reduced.addEventListener('change',setup);
+  setup();
 })();
