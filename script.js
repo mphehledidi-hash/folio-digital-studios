@@ -280,7 +280,7 @@ configure();
         if(!enabled)return;
         if(value)count(value,s=>value.textContent=s,Number(value.dataset.count||3),850,2);
         if(dial&&dial.firstChild?.nodeType===3)count(dial,s=>dial.firstChild.nodeValue=s,100,1050);
-      },4200);
+      },6500);
       timers.add(t);
     }
   }
@@ -328,109 +328,81 @@ configure();
 
 
 
-/* Mobile: preserve the full original frame and each complete liquid transformation. */
-(function mobileOriginalFilm(){
+
+/* Original film, played only within the artwork's existing space on mobile. */
+(function mobileOriginalArtwork(){
   const mobile=matchMedia('(max-width:800px)');
   const scenes=[
-    {name:'drop',section:document.querySelector('#drop'),trigger:document.querySelector('#drop .hero-copy'),start:0,duration:6.25,label:'THE STUDIO'},
-    {name:'form',section:document.querySelector('#form'),trigger:document.querySelector('#form .form-heading'),start:12.65,duration:5.15,label:'SERVICES'},
-    {name:'core',section:document.querySelector('#core'),trigger:document.querySelector('#core .core-copy'),start:25.65,duration:5.2,label:'LET’S CREATE'}
-  ];
-  let enabled=false,overlay=null,media=null,label=null,skip=null,activeScene=null,player=null,token=0,timer=0,raf=0,fadeTimer=0;
-  const seen=new Set(),assets=new Map(),failed=new Set();
-  function loadAsset(scene){
-    if(assets.has(scene.name))return assets.get(scene.name);
-    const p=fetch('assets/liquid/full-'+scene.name+'.webp',{cache:'force-cache'}).then(r=>{
-      if(!r.ok||!(r.headers.get('content-type')||'').includes('image/'))throw Error('Frame asset not deployed');
-      return r.blob();
-    }).catch(()=>null);
-    assets.set(scene.name,p);return p;
+    {name:'drop',el:document.querySelector('#drop .model'),file:'full-drop.webp',duration:6250},
+    {name:'form',el:document.querySelector('#form .metal-card[data-card=flow]'),file:'full-form-complete.webp',duration:7150,old:'full-form.webp',oldDuration:5150},
+    {name:'core',el:document.querySelector('#core .core-center'),file:'full-core-complete.webp',duration:7150,old:'full-core.webp',oldDuration:5200}
+  ].filter(s=>s.el).map(s=>({...s,state:'idle',layer:null,url:null,timer:0,run:0,asset:null}));
+  let enabled=false,raf=0;
+  async function fetchImage(name){
+    const r=await fetch('assets/liquid/'+name,{cache:'default'});
+    if(!r.ok||!(r.headers.get('content-type')||'').includes('image/'))throw Error('Original animation asset unavailable');
+    return r.blob();
   }
-  function build(){
-    if(overlay)return;
-    overlay=document.createElement('div');overlay.className='folio-scene-transition';overlay.setAttribute('aria-hidden','true');overlay.inert=true;
-    media=document.createElement('div');media.className='scene-media';
-    label=document.createElement('div');label.className='scene-label';
-    skip=document.createElement('button');skip.type='button';skip.className='scene-skip';skip.textContent='Skip animation';
-    skip.addEventListener('click',()=>finish());
-    overlay.append(media,label,skip);document.body.append(overlay);
+  function prepare(s){
+    if(s.asset)return s.asset;
+    s.asset=fetchImage(s.file).then(blob=>({blob,duration:s.duration})).catch(async()=>{
+      if(s.old){try{return {blob:await fetchImage(s.old),duration:s.oldDuration}}catch{}}
+      return null;
+    });
+    return s.asset;
   }
-  function visible(scene){
-    const r=scene.trigger.getBoundingClientRect(),vh=window.visualViewport?.height||innerHeight;
-    return r.width>0&&r.top<vh*.75&&r.bottom>vh*.12;
+  function rect(s){const r=s.el.getBoundingClientRect(),v=window.visualViewport;const top=v?.offsetTop||0,bottom=top+(v?.height||innerHeight);return {r,top,bottom,visible:Math.max(0,Math.min(r.bottom,bottom)-Math.max(r.top,top))}}
+  function onscreen(s){const q=rect(s);return q.r.width>0&&q.visible>=Math.min(q.r.height*.55,(q.bottom-q.top)*.55)}
+  function near(s){const q=rect(s),vh=q.bottom-q.top;return q.r.top<q.bottom+vh*1.3&&q.r.bottom>q.top-vh*.6}
+  function release(s,next='idle'){
+    ++s.run;clearTimeout(s.timer);s.timer=0;
+    s.layer?.remove();s.layer=null;
+    if(s.url)URL.revokeObjectURL(s.url);s.url=null;
+    s.el.classList.remove('folio-art-active');s.state=next;
   }
-  function relevant(scene){
-    const r=scene.section.getBoundingClientRect(),vh=window.visualViewport?.height||innerHeight;
-    return r.bottom>vh*.1&&r.top<vh*.9;
+  function finish(s,run){
+    if(run!==s.run||!s.layer)return;
+    s.state='settling';s.layer.classList.add('is-settled');
+    s.timer=setTimeout(()=>{if(run===s.run)release(s,'done')},570);
   }
-  function finish(immediate=false,mark=true){
-    ++token;clearTimeout(timer);clearTimeout(fadeTimer);
-    if(activeScene&&mark)seen.add(activeScene.name);
-    activeScene=null;
-    if(player){player.pause();player=null}
-    if(!overlay)return;
-    overlay.classList.remove('is-visible');overlay.inert=true;overlay.setAttribute('aria-hidden','true');
-    const clean=()=>{if(media){for(const node of media.children){if(node.dataset.blob)URL.revokeObjectURL(node.dataset.blob);if(node.tagName==='VIDEO'){node.removeAttribute('src');node.load()}}media.replaceChildren()}};
-    if(immediate)clean();else fadeTimer=setTimeout(clean,350);
-  }
-  function show(scene,run){
-    if(run!==token||!enabled||!relevant(scene)||dialog.open)return false;
-    label.innerHTML='<b>0'+(scenes.indexOf(scene)+1)+' / 03</b> &nbsp; '+scene.label;
-    overlay.inert=false;overlay.setAttribute('aria-hidden','false');overlay.classList.add('is-visible');
-    timer=setTimeout(()=>{if(run===token)finish()},scene.duration*1000+100);
-    return true;
-  }
-  function originalVideo(scene,run){
-    if(run!==token||!enabled)return;
-    const v=document.createElement('video');player=v;
-    v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.disablePictureInPicture=true;
-    media.replaceChildren(v);
-    const fail=()=>{if(run===token){failed.add(scene.name);finish(true,false)}};
-    timer=setTimeout(fail,5000);
-    v.addEventListener('error',fail,{once:true});
-    v.addEventListener('loadedmetadata',()=>{if(run!==token)return;try{v.currentTime=scene.start}catch{fail()}},{once:true});
-    function start(){
-      if(run!==token||v.seeking||Math.abs(v.currentTime-scene.start)>.45||v.readyState<2)return;
-      v.removeEventListener('seeked',start);v.removeEventListener('loadeddata',start);
-      v.play().then(()=>{
-        if(run!==token){v.pause();return}
-        clearTimeout(timer);if(!show(scene,run)){finish(true,false);return}
-      }).catch(fail);
-    }
-    v.addEventListener('seeked',start);v.addEventListener('loadeddata',start);
-    v.addEventListener('timeupdate',()=>{if(run===token&&v.currentTime>=scene.start+scene.duration-.04)finish()});
-    v.src=filmSource;
-  }
-  async function start(scene){
-    if(activeScene||seen.has(scene.name)||failed.has(scene.name)||!enabled)return;
-    build();finish(true,false);activeScene=scene;const run=++token;
-    const blob=await loadAsset(scene);
-    if(run!==token||!enabled)return;
-    if(!relevant(scene)||dialog.open){finish(true,false);return}
-    if(!blob){originalVideo(scene,run);return}
-    // Animated WebP is the complete original scene at 24 fps; no video autoplay permission.
-    const img=new Image(),url=URL.createObjectURL(blob);img.dataset.blob=url;img.alt='';
-    img.onload=()=>{if(run!==token)return;clearTimeout(timer);if(!show(scene,run))finish(true,false)};
-    img.onerror=()=>{if(run===token){clearTimeout(timer);URL.revokeObjectURL(url);img.remove();originalVideo(scene,run)}};
-    media.replaceChildren(img);timer=setTimeout(()=>{if(run===token){URL.revokeObjectURL(url);img.remove();originalVideo(scene,run)}},5000);
-    img.src=url;
+  async function start(s){
+    if(s.state!=='idle'||!enabled)return;
+    s.state='loading';const run=++s.run,asset=await prepare(s);
+    if(run!==s.run||!enabled)return;
+    if(!asset){s.state='unavailable';return}
+    if(!onscreen(s)||dialog.open||document.hidden){s.state='idle';return}
+    const layer=document.createElement('span');layer.className='folio-art-motion';layer.setAttribute('aria-hidden','true');
+    const img=new Image();img.alt='';img.decoding='async';
+    s.url=URL.createObjectURL(asset.blob);s.layer=layer;
+    layer.append(img);s.el.append(layer);
+    img.onload=()=>{
+      if(run!==s.run)return;
+      if(!onscreen(s)||document.hidden||dialog.open){release(s);return}
+      clearTimeout(s.timer);s.state='playing';s.el.classList.add('folio-art-active');layer.classList.add('is-playing');
+      s.timer=setTimeout(()=>finish(s,run),asset.duration);
+    };
+    img.onerror=()=>{if(run===s.run)release(s,'unavailable')};
+    s.timer=setTimeout(()=>{if(run===s.run)release(s,'unavailable')},6500);
+    img.src=s.url;
   }
   function check(){
     raf=0;if(!enabled||document.hidden||dialog.open)return;
-    if(activeScene){if(!relevant(activeScene))finish(true,false);else return}
-    const scene=scenes.find(s=>!seen.has(s.name)&&!failed.has(s.name)&&visible(s));
-    if(scene)void start(scene);
+    for(const s of scenes){
+      if(near(s))void prepare(s);
+      const q=rect(s);
+      if((s.state==='playing'||s.state==='loading'||s.state==='settling')&&q.visible===0){release(s,'idle');continue}
+      if(s.state==='idle'&&onscreen(s))void start(s);
+    }
   }
   function kick(){if(enabled&&!raf)raf=requestAnimationFrame(check)}
   function setup(){
     enabled=mobile.matches&&!reduced.matches;
-    if(!enabled){finish(true,false);if(raf)cancelAnimationFrame(raf);raf=0;return}
-    build();scenes.forEach(loadAsset);kick();
+    if(!enabled){if(raf)cancelAnimationFrame(raf);raf=0;scenes.forEach(s=>release(s));return}
+    kick();
   }
   addEventListener('scroll',kick,{passive:true});addEventListener('resize',kick,{passive:true});
   window.visualViewport?.addEventListener('resize',kick,{passive:true});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)finish(true,false);else kick()});
-  document.querySelectorAll('[data-info],[data-film]').forEach(b=>b.addEventListener('click',()=>finish(true)));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)scenes.forEach(s=>{if(s.state==='playing'||s.state==='loading')release(s)});else kick()});
   dialog.addEventListener('close',kick);
   mobile.addEventListener('change',setup);reduced.addEventListener('change',setup);
   setup();
