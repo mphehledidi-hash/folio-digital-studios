@@ -61,7 +61,7 @@ function render() {
   if (next !== active) {
     active = next;
     sections.forEach((section, i) => {
-      section.inert = i !== next;
+      section.inert = window.FolioPortfolio?.isActive() || i !== next;
       section.setAttribute('aria-hidden', String(i !== next));
     });
   }
@@ -227,14 +227,14 @@ function enterWork(fromEnd=false){
   const portfolio=window.FolioPortfolio;
   if(!cinema||!portfolio||!portfolio.enter(fromEnd,dir=>{
     const destination=dir>0?2:1;
-    if(settledScene===destination){setSceneHash(destination);return}
+    if(settledScene===destination&&!transition&&!toggle.disabled){active=-2;lastRenderedTime=-1;render();setSceneHash(destination);return}
     if(transition||toggle.disabled)void jump(destination);
     else void startTransition(destination);
   }))return false;
   history.replaceState(null,'',location.pathname+location.search+'#folio-work');
   return true;
 }
-function leaveWork(){window.FolioPortfolio?.leave()}
+function leaveWork(){if(window.FolioPortfolio?.isActive()){window.FolioPortfolio.leave();active=-2;lastRenderedTime=-1;render()}}
 function advance(direction){
   if(!cinema||dialog.open)return false;
   if(window.FolioPortfolio?.isActive())return window.FolioPortfolio.step(direction);
@@ -312,6 +312,7 @@ addEventListener('popstate',()=>{if(location.hash==='#folio-work'){go(location.h
 addEventListener('wheel',event=>{
   if(!cinema||dialog.open||event.ctrlKey)return;
   if(Math.abs(event.deltaX)>Math.abs(event.deltaY))return;
+  if(window.FolioPortfolio?.canScroll(Math.sign(event.deltaY)))return;
   if(event.cancelable)event.preventDefault();
   const now=performance.now(),delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1);
   if(now-gestureTime>230){gestureSum=0;gestureUsed=false}
