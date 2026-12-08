@@ -132,3 +132,84 @@ html:not(.cinematic) #folio-work .work-bottom{display:grid}
  .portfolio-page #folio-work .work-brand{font-size:29px}
  .portfolio-page #folio-work .work-group{padding-block:25px}
 }
+
+/* Portfolio chrome: sample the original Folio artwork, rather than introduce a second visual identity. */
+.portfolio-page{background:#26272a url("data:image/webp;base64,UklGRv4BAABXRUJQVlA4IPIBAACQHgCdASpAAUABPnk8nEskoyKioCgAkA8JaW78fI5Y3UnHn0RHfQBWy3gHvtk483qHi80ziVAz+8LhMxJAtSQIOPxxChR7zHyINWQZ/BHe9YwVil24bZOF8jB+e1O/IKoSgGfKUulmVKhNbxbHuNnk5D320Ilyyq+O+FgfFY9MTaDpi0x45hPqFYwOVVBgH7Nm+WHiLK0707p3ROEyQPijsR6YgWS7XkdpY0ky1kTjME2iBcW0/fIKgWPSl2X1m0pQHRYRXj+gAABFIRTSkOl3/IJ3TuiIZTuLPxmwvfkFDwZv8B3NNINH3Ckw53ojcvhXsHsDw45Bn7MJ15IgAP7rLSKDr983kqiuvORP9T/6A97LBgy2yB1WNCru+X3KwqWA1UcaYo5QoGpoZChPjmZR6Kqh9AlozQBv+is76WS0VDqPqqynVNjFvsdYDqNhF5OF5n7TnivkxAXk4BFYEYpPXJfya0gwJXXVRVl296vnl10UJxxsvB21nv2E3DC6YfukBLr0uUjeVGxRkO/khsSDVeBcajv+zNaeWTEPzUGllm4nicYpRUQiV05m0jXjzDak4FY8FJkcBCFrx52LT29K8maPY/jxngdt5zLAX6VL4a+jcLLhI6mxBVGWif9flMOCiLqU+K5Z6lc6Kqqf297whAA=") repeat;background-size:320px 320px}
+.portfolio-page #folio-work{background:transparent;--chrome-art:url('assets/drop.png');--chrome-edge:linear-gradient(180deg,#e9edf0,#707780 17%,#17191c 33%,#b6bdc5 43%,#50565e 80%,#141618 94%,#a8c934 99%)}
+.portfolio-page #folio-work .work-shell{max-width:1920px;padding:clamp(25px,5.2vw,100px) clamp(20px,5.6vw,108px) 60px;gap:30px}
+.portfolio-page #folio-work .work-top{grid-template-columns:minmax(0,1fr) minmax(300px,1.8fr) minmax(0,1fr);align-items:center;gap:clamp(14px,3vw,58px)}
+.portfolio-page #folio-work .work-brand{display:flex;align-items:center;gap:14px;position:relative;font:600 clamp(25px,2.24vw,43px)/1 var(--display);letter-spacing:1.4px;white-space:nowrap}
+.portfolio-page #folio-work .work-brand:before{content:'';display:block;width:clamp(25px,3vw,56px);aspect-ratio:1;flex:none;border-radius:50%;background:var(--chrome-art) no-repeat;background-size:1920% 1080%;background-position:6.15% 8.16%;box-shadow:0 4px 10px #0006}
+.portfolio-page #folio-work .work-brand .brand-name{gap:4px}
+.portfolio-page #folio-work .work-brand .brand-sub{font:600 clamp(11px,.89vw,17px)/1.15 var(--body);color:var(--accent);letter-spacing:.2px}
+.portfolio-page #folio-work .work-nav,.portfolio-page #folio-work .work-contact,.portfolio-page #folio-work .work-group-name{position:relative;isolation:isolate;border:0;background:none;box-shadow:none;color:#080a0d;min-width:0}
+.portfolio-page #folio-work .work-nav:before,.portfolio-page #folio-work .work-contact:before,.portfolio-page #folio-work .work-group-name:before{content:'';position:absolute;inset:0;z-index:-1;background-image:var(--chrome-art);background-repeat:no-repeat;border-radius:100px;pointer-events:none;filter:drop-shadow(0 5px 6px #0005)}
+/* Coordinates correspond to the clean chrome pills in the original drop.png. */
+.portfolio-page #folio-work .work-nav:before,.portfolio-page #folio-work .work-group-name:before{background-size:282.35% 1038.46%;background-position:50% 8.61%}
+.portfolio-page #folio-work .work-contact:before{background-size:690.65% 1038.46%;background-position:93.54% 8.61%}
+.portfolio-page #folio-work .work-nav{min-height:clamp(52px,4.7vw,90px);padding:8px clamp(14px,2vw,38px) 12px;gap:clamp(16px,2.15vw,40px);width:100%;justify-content:center;font:600 clamp(14px,1.2vw,23px)/1 var(--body)}
+.portfolio-page #folio-work .work-nav a{font:inherit;color:#080a0d}
+.portfolio-page #folio-work .work-nav a[aria-current]:after{left:50%;transform:translateX(-50%);bottom:-8px;background:#94ce19;box-shadow:0 0 4px #a7dc19}
+.portfolio-page #folio-work .work-contact{width:min(100%,264px);min-width:112px;min-height:clamp(52px,4.7vw,90px);padding:8px 20px 12px;justify-content:center;gap:10px;font:600 clamp(14px,1.2vw,23px)/1 var(--body);white-space:nowrap}
+.portfolio-page #folio-work .work-heading-row{border-bottom:1px solid #ffffff21;padding-bottom:26px}
+.portfolio-page #folio-work .work-group{padding-block:42px;gap:26px}
+.portfolio-page #folio-work .work-group-head{align-items:center}
+.portfolio-page #folio-work .work-group-name{width:max-content;max-width:calc(100% - 62px);font:500 clamp(24px,2.55vw,46px)/1.08 var(--display);letter-spacing:-.035em;padding:clamp(17px,1.8vw,34px) clamp(28px,3.6vw,69px) clamp(22px,2.3vw,43px);text-align:center}
+.portfolio-page #folio-work .work-group-name:before{inset:-4px -9px}
+.portfolio-page #folio-work .work-track{padding:12px 0 24px;align-items:stretch}
+.portfolio-page #folio-work .work-track .work-slide{grid-template-columns:minmax(0,.92fr) minmax(0,1.36fr);gap:clamp(22px,3.4vw,66px);padding:8px 12px 25px;align-items:center}
+.portfolio-page #folio-work .work-copy{position:relative;isolation:isolate;align-self:center;justify-content:center;width:100%;max-width:100%;min-width:0;min-height:0;padding:clamp(30px,3.5vw,67px) clamp(26px,3.6vw,69px);color:#0b0d0f;gap:0;border-radius:15%}
+.portfolio-page #folio-work .work-copy:before{content:'';position:absolute;inset:0;z-index:-1;background-image:var(--chrome-art);background-repeat:no-repeat;background-size:240.60% 152.54%;background-position:90.91% 67.74%;border-radius:15%;pointer-events:none;filter:drop-shadow(0 12px 14px #0007)}
+.portfolio-page #folio-work .work-copy-text{gap:clamp(12px,1.1vw,20px)}
+.portfolio-page #folio-work .work-category{color:#203900;font-size:clamp(10px,.67vw,12px);font-weight:600}
+.portfolio-page #folio-work .work-name{color:#090b0e;font:500 clamp(29px,3.15vw,58px)/1.04 var(--display);letter-spacing:-.045em;max-width:100%;overflow-wrap:normal}
+.portfolio-page #folio-work .work-desc{color:#11151a;font-size:clamp(14px,1.08vw,19px);line-height:1.55;max-width:100%;font-weight:500}
+.portfolio-page #folio-work .work-tags{color:#20272d;font-size:clamp(9px,.64vw,12px);line-height:1.55;letter-spacing:.06em}
+.portfolio-page #folio-work .work-cta{padding:clamp(20px,2vw,38px) 0 8px;margin:0}
+.portfolio-page #folio-work .work-link{border:1px solid #b0de27;box-shadow:0 3px 7px #0003;min-height:44px;max-width:100%;justify-content:center;white-space:normal}
+ /* Real device proportions. Each has its own column: no cropped or off-slide handset. */
+.portfolio-page #folio-work .work-visual{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.27fr);align-items:end;gap:clamp(8px,1.4vw,25px);position:relative;aspect-ratio:auto;width:100%;max-width:none;min-width:0;padding:10px 4px 20px;overflow:visible;perspective:none}
+.portfolio-page #folio-work .work-desktop,.portfolio-page #folio-work .work-phone{display:flex;flex-direction:column;position:relative;inset:auto;transform:none;aspect-ratio:auto;width:100%;min-width:0;max-width:100%;height:auto;margin:0;overflow:hidden;box-shadow:0 10px 18px #0008}
+.portfolio-page #folio-work .work-desktop{border:1px solid #aeb3ba;border-radius:12px}
+.portfolio-page #folio-work .work-chrome{height:18px;flex:none}
+.portfolio-page #folio-work .work-phone{border:clamp(2px,.32vw,6px) solid #a2a8b0;border-radius:clamp(9px,1.25vw,24px);background:var(--chrome-edge);padding:2px}
+.portfolio-page #folio-work .work-screen{position:relative;width:100%;height:auto;aspect-ratio:1440/900;background:#17191c;overflow:hidden}
+.portfolio-page #folio-work .work-phone .work-screen{aspect-ratio:390/810;height:auto;border-radius:inherit}
+.portfolio-page #folio-work .work-screen img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+.portfolio-page #folio-work .work-fallback{padding:5px;gap:4px;font-size:clamp(7px,.65vw,11px)}
+.portfolio-page #folio-work .work-phone .work-fallback strong{font-size:clamp(8px,1vw,18px)}
+.portfolio-page #folio-work .work-actions .work-btn{background:linear-gradient(145deg,#f2f5f7,#aeb5bd 42%,#d5d8dd 62%,#777d86);color:#080a0d;border:1px solid #e9edf0;border-bottom-color:#b6eb31;box-shadow:0 3px 9px #0006}
+@media(min-width:801px) and (max-width:1100px){
+ .portfolio-page #folio-work .work-top{gap:18px;grid-template-columns:minmax(0,1fr) minmax(260px,1.7fr) minmax(0,.85fr)}
+ .portfolio-page #folio-work .work-brand{gap:8px}
+ .portfolio-page #folio-work .work-contact{padding-inline:8px}
+ .portfolio-page #folio-work .work-track .work-slide{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px}
+ .portfolio-page #folio-work .work-copy{padding:32px 27px}
+}
+@media(max-width:800px){
+ .portfolio-page #folio-work .work-shell{padding:max(24px,env(safe-area-inset-top,0px)) clamp(18px,5.2vw,34px) 40px;gap:24px}
+ .portfolio-page #folio-work .work-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+ .portfolio-page #folio-work .work-brand{grid-row:1;grid-column:1;gap:8px;font:600 clamp(25px,7vw,34px)/1 var(--display);letter-spacing:1px}
+ .portfolio-page #folio-work .work-brand:before{width:23px;box-shadow:none}
+ .portfolio-page #folio-work .work-brand .brand-sub{font:600 12px/1.15 var(--body);letter-spacing:0}
+ .portfolio-page #folio-work .work-contact{grid-row:1;grid-column:2;width:auto;min-width:104px;min-height:44px;font:600 13px/1 var(--body);padding:6px 14px 10px;gap:7px}
+ .portfolio-page #folio-work .work-nav{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-height:52px;gap:0;padding:5px 10px 9px;font:600 clamp(11px,3.2vw,14px)/1 var(--body)}
+ .portfolio-page #folio-work .work-nav a{display:flex;min-height:36px;align-items:center;justify-content:center}
+ .portfolio-page #folio-work .work-nav a[aria-current]:after{bottom:2px}
+ .portfolio-page #folio-work .work-group{gap:15px;padding-block:25px}
+ .portfolio-page #folio-work .work-group-name{font-size:clamp(20px,5.9vw,32px);padding:16px 21px 20px}
+ .portfolio-page #folio-work .work-count{font-size:10px;white-space:nowrap}
+ .portfolio-page #folio-work .work-track .work-slide{grid-template-columns:minmax(0,1fr);gap:16px;padding:4px 5px 18px}
+ .portfolio-page #folio-work .work-visual{grid-row:1;padding:8px 4px 14px;gap:9px;grid-template-columns:minmax(0,1fr) minmax(0,.32fr)}
+ .portfolio-page #folio-work .work-copy{grid-row:2;padding:33px clamp(26px,8.2vw,44px);border-radius:12%}
+ .portfolio-page #folio-work .work-copy-text{gap:12px}
+ .portfolio-page #folio-work .work-name{font-size:clamp(31px,8vw,48px)}
+ .portfolio-page #folio-work .work-desc{font-size:15px;line-height:1.55}
+ .portfolio-page #folio-work .work-cta{padding-top:24px;padding-bottom:6px}
+}
+@media(max-width:360px){
+ .portfolio-page #folio-work .work-brand{font-size:24px;letter-spacing:.5px}
+ .portfolio-page #folio-work .work-brand .brand-sub{font-size:11px}
+ .portfolio-page #folio-work .work-contact{min-width:96px;font-size:12px;padding-inline:9px}
+ .portfolio-page #folio-work .work-copy{padding:30px 25px}
+}
