@@ -337,3 +337,13 @@ body:has(dialog[open]) .folio-portfolio-cta{visibility:hidden}
  #core .brand .brand-sub{font-size:11px}
  #core .core-access{font-size:13px;gap:5px;padding-inline:10px}
 }
+
+/* Pulse the actual portfolio button, not a separate outline. */
+.screen .folio-portfolio-cta{transform-origin:center;animation:folio-button-breathe 2.8s ease-in-out infinite;will-change:transform}
+.screen .folio-portfolio-cta:before{content:none;animation:none}
+@keyframes folio-button-breathe{
+  0%,100%{transform:scale(1);background-color:#c8ff3a;box-shadow:0 0 10px #c8ff3a55}
+  50%{transform:scale(1.045);background-color:#d5ff65;box-shadow:0 0 19px 2px #c8ff3a85}
+}
+.screen .folio-portfolio-cta:hover,.screen .folio-portfolio-cta:focus-visible{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.screen .folio-portfolio-cta{animation:none;will-change:auto}}
