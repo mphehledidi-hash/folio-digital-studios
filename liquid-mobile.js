@@ -1,5 +1,5 @@
 /* Progressive enhancement shared by the studio and standalone portfolio.
-   Build a separate image-only chrome surface, then animate it once on viewport entry. */
+   Animate the intact card and a temporary, interior-only reflection on viewport entry. */
 (()=>{
  const mobile=matchMedia('(max-width:800px)'),reduced=matchMedia('(prefers-reduced-motion:reduce)');
  if(!('IntersectionObserver' in window))return;
@@ -15,19 +15,14 @@
  }
  function prepare(el){
    if(prepared.has(el))return true;
-   const pseudo=el.matches(portfolio);
-   const original=getComputedStyle(el,pseudo?'::before':null);
-   if(!original.backgroundImage||original.backgroundImage==='none')return false;
+   // Leave the original artwork and all its computed styles completely untouched.
    const surface=document.createElement('span');surface.className='folio-liquid-surface';surface.setAttribute('aria-hidden','true');
-   for(const prop of ['backgroundImage','backgroundSize','backgroundPosition','backgroundRepeat','backgroundColor','backgroundOrigin','backgroundClip','borderRadius','filter']){
-     // The existing core has its shadow on the container; avoid doubling it.
-     if(prop==='filter'&&!pseudo)continue;
-     surface.style[prop]=original[prop];
-   }
-   if(pseudo)for(const prop of ['top','right','bottom','left'])surface.style[prop]=original[prop]==='auto'?'0px':original[prop];
-   el.dataset.liquidShape=el.matches('#core .core-center')?'circle':el.matches('.work-copy,.metal-card,.model')?'card':'pill';
    el.prepend(surface);prepared.set(el,surface);el.classList.add('folio-liquid-ready');
-   surface.addEventListener('animationend',e=>{if(e.target===surface)el.classList.remove('folio-liquid-active')});
+   el.addEventListener('animationend',function finish(e){
+     if(e.target!==el||e.animationName!=='folio-liquid-settle')return;
+     el.removeEventListener('animationend',finish);
+     cleanup(el);
+   });
    return true;
  }
  function scan(){
@@ -44,12 +39,12 @@
    observer=new IntersectionObserver(entries=>{
      entries.forEach(entry=>{
        const el=entry.target;
-       if(!entry.isIntersecting||entry.intersectionRatio<.12||el.closest('[inert]')||played.has(el))return;
+       if(!entry.isIntersecting||entry.intersectionRatio<.28||el.closest('[inert]')||played.has(el))return;
        if(!prepare(el))return;
        played.add(el);observer.unobserve(el);
        el.classList.add('folio-liquid-active');
      });
-   },{threshold:[.12,.3,.6]});
+   },{threshold:[.28,.5]});
    scan();
    // The portfolio builds its project cards dynamically, including on viewport changes.
    mutation=new MutationObserver(records=>{
