@@ -1,4 +1,4 @@
-const {test, before, after, afterEach} = require('node:test');
+const {test, before, beforeEach, after, afterEach} = require('node:test');
 const assert = require('node:assert/strict');
 const {createServer} = require('node:http');
 const {readFile} = require('node:fs/promises');
@@ -29,9 +29,13 @@ before(async () => {
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}`;
+});
+// Give each scenario a fresh native media process, especially for WebKit's
+// GStreamer backend; a failed decoder must not poison subsequent checks.
+beforeEach(async () => {
   browser = await playwright[engine].launch(engine==='chromium'?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,args:['--no-sandbox']}:{ });
 });
-afterEach(async () => { await Promise.all(browser.contexts().map(context=>context.close())); });
+afterEach(async () => { await browser?.close(); browser=null; });
 after(async () => { await browser?.close(); await new Promise(r => server?.close(r)); assert.deepEqual(errors, [], 'No browser JavaScript errors'); });
 async function page(options = {}) {
   const p = await browser.newPage({viewport:{width:1440,height:810}, ...options});
