@@ -3,6 +3,61 @@
 (()=>{
  const mobile=matchMedia('(max-width:800px)'),reduced=matchMedia('(prefers-reduced-motion:reduce)');
  if(!('IntersectionObserver' in window))return;
+ // Portfolio: a separate animation language, with no sprite decoding or canvas.
+ if(document.body.classList.contains('portfolio-page')){
+   const targets='.work-group-name,.work-copy',played=new WeakSet();
+   let observer=null,mutation=null,raf=0;
+   function eligible(el){
+     if(!el.isConnected||el.closest('[inert]'))return false;
+     const r=el.getBoundingClientRect(),vh=window.visualViewport?.height||innerHeight;
+     const x=Math.max(0,Math.min(r.right,innerWidth)-Math.max(r.left,0));
+     const y=Math.max(0,Math.min(r.bottom,vh)-Math.max(r.top,0));
+     return r.width>0&&x>=r.width*.85&&y>=Math.min(r.height*.35,vh*.35);
+   }
+   function reveal(el){
+     if(!mobile.matches||reduced.matches||played.has(el)||!eligible(el))return;
+     played.add(el);observer?.unobserve(el);
+     el.classList.add('portfolio-liquid-flow');
+     const finish=()=>el.classList.remove('portfolio-liquid-flow');
+     el.addEventListener('animationend',e=>{if(e.animationName==='portfolio-liquid-wave')finish()},{once:true});
+     setTimeout(finish,1500);
+   }
+   function scan(){
+     raf=0;
+     if(!observer)return;
+     document.querySelectorAll(targets).forEach(el=>{
+       if(!played.has(el)){observer.observe(el);reveal(el)}
+     });
+   }
+   function schedule(){if(observer&&!raf)raf=requestAnimationFrame(scan)}
+   function setup(){
+     observer?.disconnect();mutation?.disconnect();observer=mutation=null;
+     if(raf)cancelAnimationFrame(raf);raf=0;
+     document.querySelectorAll('.portfolio-liquid-flow').forEach(el=>el.classList.remove('portfolio-liquid-flow'));
+     if(!mobile.matches||reduced.matches)return;
+     observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)reveal(e.target)}),{threshold:[.15,.35,.65,.85]});
+     mutation=new MutationObserver(schedule);
+     mutation.observe(document.querySelector('.work-deck'),{subtree:true,childList:true,attributes:true,attributeFilter:['inert']});
+     scan();
+   }
+   mobile.addEventListener('change',setup);reduced.addEventListener('change',setup);setup();
+   return;
+ }
+ // The desktop already has its own metallic dots baked into the film.
+ const beads=document.querySelector('#drop .beads');
+ let beadObserver=null;
+ function beadSetup(){
+   beadObserver?.disconnect();beadObserver=null;
+   if(!beads||!mobile.matches||reduced.matches||beads.classList.contains('beads-arrived'))return;
+   beadObserver=new IntersectionObserver(entries=>{
+     if(entries.some(e=>e.isIntersecting)){
+       beads.classList.add('beads-arrived');beadObserver?.disconnect();
+     }
+   },{threshold:.35});
+   beadObserver.observe(beads);
+ }
+ mobile.addEventListener('change',beadSetup);reduced.addEventListener('change',beadSetup);beadSetup();
+
  const source={
    hero:{w:360,h:320,cols:8,count:40,ms:2300},
    design:{w:272,h:332,cols:8,count:56,ms:2600},
@@ -10,7 +65,7 @@
    motion:{w:272,h:332,cols:8,count:56,ms:2600},
    core:{w:320,h:320,cols:8,count:64,ms:2850}
  };
- const selector='#main #drop .model,#main #form .metal-card,#main #core .core-center,.portfolio-page .work-copy';
+ const selector='#main #drop .model,#main #form .metal-card,#main #core .core-center';
  const images=new Map(),played=new WeakSet(),preparing=new Set();
  let preloadObserver=null,entryObserver=null,mutations=null,active=null,scanRAF=0,epoch=0;
  function key(el){
