@@ -3,30 +3,30 @@
     "width": 800,
     "height": 720,
     "frames": 70,
-    "ms": 2917
+    "ms": 1400
   },
   "design": {
     "width": 544,
     "height": 664,
     "frames": 91,
-    "ms": 3792
+    "ms": 1820
   },
   "build": {
     "width": 528,
     "height": 664,
     "frames": 91,
-    "ms": 3792
+    "ms": 1820
   },
   "motion": {
     "width": 520,
     "height": 664,
     "frames": 91,
-    "ms": 3792
+    "ms": 1820
   },
   "core": {
     "width": 640,
     "height": 640,
     "frames": 87,
-    "ms": 3625
+    "ms": 1740
   }
 }

@@ -2,42 +2,40 @@
    All elements retain their final responsive geometry from the first paint. */
 (()=>{
  const mobile=matchMedia('(max-width:800px)'),reduced=matchMedia('(prefers-reduced-motion:reduce)');
- if(!('IntersectionObserver' in window))return;
+ function entryReady(){clearTimeout(window.folioLiquidEntryFallback);document.documentElement.classList.remove('liquid-entry')}
+ if(window.folioLiquidEntryExpired||!('IntersectionObserver' in window)){entryReady();return}
  // Portfolio: a separate animation language, with no sprite decoding or canvas.
  if(document.body.classList.contains('portfolio-page')){
    const targets='.work-group-name,.work-copy',played=new WeakSet();
-   let observer=null,mutation=null,raf=0;
+   let observer=null,mutation=null;
    function eligible(el){
      if(!el.isConnected||el.closest('[inert]'))return false;
      const r=el.getBoundingClientRect(),vh=window.visualViewport?.height||innerHeight;
      const x=Math.max(0,Math.min(r.right,innerWidth)-Math.max(r.left,0));
      const y=Math.max(0,Math.min(r.bottom,vh)-Math.max(r.top,0));
-     return r.width>0&&x>=r.width*.85&&y>=Math.min(r.height*.35,vh*.35);
+     return r.width>0&&x>=r.width*.85&&y>=Math.min(40,r.height*.08,vh*.08);
    }
    function reveal(el){
      if(!mobile.matches||reduced.matches||played.has(el)||!eligible(el))return;
-     played.add(el);observer?.unobserve(el);
+     played.add(el);observer?.unobserve(el);el.classList.remove('portfolio-liquid-awaiting');
      if(el.matches('.work-group-name')&&!el.querySelector('.liquid-label')){const text=document.createElement('span');text.className='liquid-label';text.textContent=el.textContent;el.replaceChildren(text)}
      el.classList.add('portfolio-liquid-flow');
-     setTimeout(()=>el.classList.remove('portfolio-liquid-flow'),4200);
+     setTimeout(()=>el.classList.remove('portfolio-liquid-flow'),1600);
    }
    function scan(){
-     raf=0;
      if(!observer)return;
      document.querySelectorAll(targets).forEach(el=>{
-       if(!played.has(el)){observer.observe(el);reveal(el)}
+       if(!played.has(el)){el.classList.add('portfolio-liquid-awaiting');observer.observe(el);reveal(el)}
      });
    }
-   function schedule(){if(observer&&!raf)raf=requestAnimationFrame(scan)}
    function setup(){
      observer?.disconnect();mutation?.disconnect();observer=mutation=null;
-     if(raf)cancelAnimationFrame(raf);raf=0;
-     document.querySelectorAll('.portfolio-liquid-flow').forEach(el=>el.classList.remove('portfolio-liquid-flow'));
-     if(!mobile.matches||reduced.matches)return;
-     observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)reveal(e.target)}),{threshold:[.15,.35,.65,.85]});
-     mutation=new MutationObserver(schedule);
+     document.querySelectorAll('.portfolio-liquid-flow,.portfolio-liquid-awaiting').forEach(el=>el.classList.remove('portfolio-liquid-flow','portfolio-liquid-awaiting'));
+     if(!mobile.matches||reduced.matches){entryReady();return}
+     observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)reveal(e.target)}),{threshold:[0,.025,.05,.08,.15,.5]});
+     mutation=new MutationObserver(scan);
      mutation.observe(document.querySelector('.work-deck'),{subtree:true,childList:true,attributes:true,attributeFilter:['inert']});
-     scan();
+     scan();entryReady();
    }
    mobile.addEventListener('change',setup);reduced.addEventListener('change',setup);setup();
    return;
@@ -58,15 +56,15 @@
  mobile.addEventListener('change',beadSetup);reduced.addEventListener('change',beadSetup);beadSetup();
 
  const source={
-   hero:{width:800,height:720,ms:2917},
-   design:{width:544,height:664,ms:3792},
-   build:{width:528,height:664,ms:3792},
-   motion:{width:520,height:664,ms:3792},
-   core:{width:640,height:640,ms:3625}
+   hero:{width:800,height:720,ms:1400},
+   design:{width:544,height:664,ms:1820},
+   build:{width:528,height:664,ms:1820},
+   motion:{width:520,height:664,ms:1820},
+   core:{width:640,height:640,ms:1740}
  };
- const selector='#main #drop .model,#main #form .metal-card,#main #core .core-center';
- const assets=new Map(),played=new WeakSet(),pending=new Map(),reveals=new Map();
- let preloadObserver=null,entryObserver=null,active=null,scanRAF=0,epoch=0;
+ const targets=[...document.querySelectorAll('#main #drop .model,#main #form .metal-card,#main #core .core-center')];
+ const assets=new Map(),played=new WeakSet(),pending=new Map(),reveals=new Map(),active=new Map();
+ let preloadObserver=null,entryObserver=null,scanRAF=0,enabled=false;
  const dialog=document.querySelector('dialog');
  function key(el){
    if(el.matches('#core .core-center'))return 'core';
@@ -74,99 +72,116 @@
    return 'hero';
  }
  function asset(name){
-   if(!assets.has(name))assets.set(name,fetch('assets/liquid/hd/'+name+'.webp',{cache:'force-cache'}).then(r=>{
-     if(!r.ok||!(r.headers.get('content-type')||'').startsWith('image/'))throw new Error('Liquid unavailable');
-     return r.blob();
-   }).catch(()=>null));
-   return assets.get(name);
+   if(!assets.has(name)){
+     // Warm the matching final frame too, while it is intentionally not painted.
+     const still=new Image();still.decoding='async';still.src='assets/liquid/hd/'+name+'-still.webp';
+     const promise=fetch('assets/liquid/hd/'+name+'.webp?v=flow-17',{cache:'force-cache'}).then(r=>{
+       if(!r.ok||!(r.headers.get('content-type')||'').startsWith('image/'))throw new Error('Liquid unavailable');
+       return r.blob();
+     }).catch(()=>null);
+     assets.set(name,{promise,still});
+   }
+   return assets.get(name).promise;
  }
- function visible(el){
+ function inView(el,entering=true){
    if(!el.isConnected||el.closest('[inert]')||document.hidden||dialog?.open)return false;
    const r=el.getBoundingClientRect(),v=window.visualViewport,top=v?.offsetTop||0,vh=v?.height||innerHeight;
    const x=Math.max(0,Math.min(r.right,innerWidth)-Math.max(r.left,0));
    const y=Math.max(0,Math.min(r.bottom,top+vh)-Math.max(r.top,top));
-   return x>r.width*.7&&y>=Math.min(r.height*.34,vh*.38);
+   // Start when only a small leading portion is visible, never fully offscreen.
+   return x>r.width*.7&&(entering?y>=Math.min(40,r.height*.08,vh*.08):y>0);
  }
- function clearPending(el){
-   clearTimeout(pending.get(el));pending.delete(el);el.classList.remove('folio-liquid-awaiting');
+ function clearPending(el){clearTimeout(pending.get(el));pending.delete(el)}
+ function clearReveal(el){clearTimeout(reveals.get(el));reveals.delete(el);el.classList.remove('folio-liquid-revealing')}
+ function revealText(el){
+   clearReveal(el);el.classList.add('folio-liquid-revealing');
+   reveals.set(el,setTimeout(()=>{el.classList.remove('folio-liquid-revealing');reveals.delete(el)},760));
  }
- function reveal(el,animate){
-   clearPending(el);clearTimeout(reveals.get(el));reveals.delete(el);
-   el.classList.remove('folio-liquid-playing','folio-liquid-revealing');
-   if(animate&&mobile.matches&&!reduced.matches){
-     el.classList.add('folio-liquid-revealing');
-     reveals.set(el,setTimeout(()=>{el.classList.remove('folio-liquid-revealing');reveals.delete(el)},2600));
-   }
+ function release(a){
+   clearTimeout(a.decodeTimer);clearTimeout(a.blendTimer);clearTimeout(a.endTimer);
+   a.img.onload=a.img.onerror=null;a.img.removeAttribute('src');a.img.remove();a.surface.remove();URL.revokeObjectURL(a.url);
+   active.delete(a.el);
  }
- function finish(interrupted=false){
-   if(!active)return;
-   const a=active;active=null;clearTimeout(a.timer);
-   a.img.onload=a.img.onerror=null;a.img.removeAttribute('src');a.img.remove();URL.revokeObjectURL(a.url);
-   if(!interrupted)played.add(a.el);
-   reveal(a.el,!interrupted);schedule();
+ function settle(el){
+   const a=active.get(el);if(a)release(a);
+   clearPending(el);played.add(el);
+   el.classList.remove('folio-liquid-awaiting','folio-liquid-playing','folio-liquid-blending');
+   // Any short text fade already in progress continues over the identical still.
+   schedule();
+ }
+ function suspend(a){
+   release(a);clearPending(a.el);clearReveal(a.el);
+   a.el.classList.remove('folio-liquid-playing','folio-liquid-blending');
+   a.el.classList.add('folio-liquid-awaiting');
+ }
+ function blend(a){
+   if(active.get(a.el)!==a)return;
+   a.el.classList.add('folio-liquid-blending');revealText(a.el);
  }
  function start(el,blob,name){
-   if(!visible(el)||played.has(el)||!mobile.matches||reduced.matches)return;
-   if(active){if(visible(active.el))return;finish(true)}
+   if(!enabled||!inView(el)||played.has(el)||active.has(el)||active.size>=2)return;
    const img=new Image(),spec=source[name],url=URL.createObjectURL(blob);
+   const surface=assets.get(name).still.cloneNode();surface.className='folio-liquid-surface';surface.alt='';surface.setAttribute('aria-hidden','true');
    img.className='folio-liquid-film';img.alt='';img.setAttribute('aria-hidden','true');img.decoding='async';
    img.width=spec.width;img.height=spec.height;
-   const a={el,img,url,timer:0};active=a;
+   const a={el,img,surface,url,decodeTimer:0,blendTimer:0,endTimer:0};active.set(el,a);
    img.onload=()=>{
-     if(active!==a)return;
-     if(!visible(el)){finish(true);return}
-     clearPending(el);clearTimeout(a.timer);
-     el.classList.add('folio-liquid-playing');
-     a.timer=setTimeout(()=>{if(active===a)finish()},spec.ms);
+     if(active.get(el)!==a)return;
+     if(!inView(el,false)){suspend(a);return}
+     clearPending(el);clearTimeout(a.decodeTimer);
+     el.classList.remove('folio-liquid-awaiting');el.classList.add('folio-liquid-playing');
+     // The final surface and text emerge while the last liquid frames settle.
+     a.blendTimer=setTimeout(()=>blend(a),Math.max(0,spec.ms-420));
+     a.endTimer=setTimeout(()=>{if(active.get(el)===a)settle(el)},spec.ms+60);
    };
-   img.onerror=()=>{if(active===a){played.add(el);finish(true)}};
-   a.timer=setTimeout(()=>{if(active===a){played.add(el);finish(true)}},5000);
-   el.append(img);img.src=url;
+   img.onerror=()=>{if(active.get(el)===a)settle(el)};
+   a.decodeTimer=setTimeout(()=>{if(active.get(el)===a)settle(el)},2500);
+   el.append(surface,img);img.src=url;
+ }
+ function warm(el){
+   if(played.has(el))return;
+   asset(key(el)).then(blob=>{
+     if(!enabled||played.has(el))return;
+     if(!blob){settle(el);return}
+     if(inView(el))start(el,blob,key(el));
+   });
  }
  function prepare(el){
-   if(played.has(el)||active?.el===el)return;
-   const waiting=pending.has(el);
-   // A warm offscreen clip must never time out before the visitor reaches it.
-   el.classList.add('folio-liquid-awaiting');
-   if(!waiting)pending.set(el,0);
-   if(visible(el)&&!pending.get(el))pending.set(el,setTimeout(()=>{played.add(el);reveal(el,false)},6500));
-   if(waiting)return;
-   const run=epoch,name=key(el);
-   asset(name).then(blob=>{
-     if(run!==epoch||played.has(el))return;
-     if(!blob){played.add(el);reveal(el,false);return}
-     if(visible(el)&&(!active||!visible(active.el)))start(el,blob,name);
-   });
+   if(played.has(el)||active.has(el))return;
+   // Offscreen preloads have no timeout; visible content has a short fallback.
+   if(!pending.has(el))pending.set(el,setTimeout(()=>settle(el),2500));
+   warm(el);
  }
  function scan(){
-   scanRAF=0;if(!entryObserver)return;
-   if(active&&!visible(active.el))finish(true);
-   const els=[...document.querySelectorAll(selector)].filter(el=>!played.has(el));
-   const next=els.filter(visible).sort((a,b)=>Math.abs(a.getBoundingClientRect().top)-Math.abs(b.getBoundingClientRect().top))[0];
-   if(next&&!active){
-     prepare(next);const run=epoch;
-     asset(key(next)).then(blob=>{if(run===epoch&&blob&&!active)start(next,blob,key(next))});
-   }
+   scanRAF=0;if(!enabled||document.hidden||dialog?.open)return;
+   for(const a of [...active.values()])if(!inView(a.el,false))settle(a.el);
+   const next=targets.filter(el=>!played.has(el)&&!active.has(el)&&inView(el));
+   next.sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top).forEach(prepare);
  }
- function schedule(){if(entryObserver&&!scanRAF)scanRAF=requestAnimationFrame(scan)}
+ function schedule(){if(enabled&&!scanRAF)scanRAF=requestAnimationFrame(scan)}
  function setup(){
-   epoch++;preloadObserver?.disconnect();entryObserver?.disconnect();
-   preloadObserver=entryObserver=null;cancelAnimationFrame(scanRAF);scanRAF=0;finish(true);
-   for(const el of [...pending.keys(),...reveals.keys()])reveal(el,false);
-   if(!mobile.matches||reduced.matches)return;
+   enabled=false;preloadObserver?.disconnect();entryObserver?.disconnect();
+   cancelAnimationFrame(scanRAF);scanRAF=0;
+   for(const a of [...active.values()])release(a);
+   for(const el of targets){clearPending(el);clearReveal(el);el.classList.remove('folio-liquid-awaiting','folio-liquid-playing','folio-liquid-blending')}
+   enabled=mobile.matches&&!reduced.matches;
+   if(!enabled){entryReady();return}
    preloadObserver=new IntersectionObserver(entries=>entries.forEach(e=>{
-     if(e.isIntersecting){prepare(e.target);preloadObserver?.unobserve(e.target)}
-   }),{rootMargin:'400px 0px'});
-   entryObserver=new IntersectionObserver(schedule,{threshold:[0,.15,.34,.55,.8]});
-   document.querySelectorAll(selector).forEach(el=>{
-     [...el.children].forEach((child,i)=>child.style.setProperty('--liquid-order',Math.min(i,7)));
+     if(e.isIntersecting){warm(e.target);preloadObserver.unobserve(e.target)}
+   }),{rootMargin:Math.round(innerHeight)+'px 0px'});
+   entryObserver=new IntersectionObserver(schedule,{threshold:[0,.025,.05,.08,.15,.5]});
+   for(const el of targets){
+     [...el.children].forEach((child,i)=>child.style.setProperty('--liquid-order',Math.min(i,4)));
+     if(!played.has(el))el.classList.add('folio-liquid-awaiting');
      preloadObserver.observe(el);entryObserver.observe(el);
-   });
-   scan();
+   }
+   entryReady();scan();
  }
  function interruption(){
-   if(document.hidden||dialog?.open){finish(true);for(const el of [...pending.keys()])reveal(el,false)}
-   else schedule();
+   if(document.hidden||dialog?.open){
+     for(const a of [...active.values()])suspend(a);
+     for(const el of [...pending.keys()])clearPending(el);
+   }else schedule();
  }
  document.addEventListener('visibilitychange',interruption);
  if(dialog)new MutationObserver(interruption).observe(dialog,{attributes:true,attributeFilter:['open']});
