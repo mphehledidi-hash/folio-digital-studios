@@ -52,9 +52,44 @@
    const spec=source[name],canvas=document.createElement('canvas');
    canvas.className='folio-liquid-film';canvas.setAttribute('aria-hidden','true');
    canvas.width=spec.w;canvas.height=spec.h;
-   const ctx=canvas.getContext('2d',{alpha:false});
+   // Key only the neutral charcoal connected to the frame boundary.
+   // Keep metallic highlights, green rims and enclosed dark reflections intact.
+   const ctx=canvas.getContext('2d',{alpha:true,willReadFrequently:true});
    if(!ctx)return;
-   function draw(i){ctx.drawImage(img,(i%spec.cols)*spec.w,Math.floor(i/spec.cols)*spec.h,spec.w,spec.h,0,0,spec.w,spec.h)}
+   const w=spec.w,h=spec.h,n=w*h,seen=new Uint8Array(n),queue=new Int32Array(n);
+   function draw(i){
+     ctx.clearRect(0,0,w,h);
+     ctx.drawImage(img,(i%spec.cols)*w,Math.floor(i/spec.cols)*h,w,h,0,0,w,h);
+     const frame=ctx.getImageData(0,0,w,h),d=frame.data;
+     seen.fill(0);let head=0,tail=0;
+     function visit(p){
+       if(seen[p])return;seen[p]=1;
+       const k=p*4,r=d[k],g=d[k+1],b=d[k+2],hi=Math.max(r,g,b),lo=Math.min(r,g,b);
+       // Dark neutral source backgrounds are 34–55 RGB; allow compression variation.
+       if(hi<=70&&hi-lo<=20){seen[p]=2;queue[tail++]=p}
+     }
+     for(let x=0;x<w;x++){visit(x);visit((h-1)*w+x)}
+     for(let y=1;y<h-1;y++){visit(y*w);visit(y*w+w-1)}
+     while(head<tail){
+       const p=queue[head++],x=p%w;
+       if(x)visit(p-1);if(x<w-1)visit(p+1);
+       if(p>=w)visit(p-w);if(p<n-w)visit(p+w);
+     }
+     for(let q=0;q<tail;q++){
+       const p=queue[q],k=p*4,x=p%w,y=(p/w)|0;
+       // A tiny antialiasing fringe prevents a hard cut along the reflective edge.
+       const edge=(x>0&&seen[p-1]!==2)||(x<w-1&&seen[p+1]!==2)||(y>0&&seen[p-w]!==2)||(y<h-1&&seen[p+w]!==2);
+       d[k+3]=edge?Math.round(Math.max(0,Math.min(.4,(Math.max(d[k],d[k+1],d[k+2])-45)/62))*255):0;
+     }
+     // Feather the outermost source pixels only where metal extends beyond the recorded crop.
+     // This avoids a hard square cutoff during the early liquid formation.
+     const feather=4;
+     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+       const distance=Math.min(x,y,w-1-x,h-1-y);
+       if(distance<feather){const k=(y*w+x)*4+3;d[k]=Math.round(d[k]*distance/feather)}
+     }
+     ctx.putImageData(frame,0,0);
+   }
    try{draw(0)}catch{return}
    el.append(canvas);el.classList.add('folio-liquid-playing');
    played.add(el);entryObserver?.unobserve(el);
