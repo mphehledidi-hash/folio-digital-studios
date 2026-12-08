@@ -300,3 +300,40 @@ body:has(dialog[open]) .folio-portfolio-cta{visibility:hidden}
  body:not(.portfolio-page){padding-bottom:76px}
 }
 @media(prefers-reduced-motion:reduce){.folio-portfolio-cta:before{animation:none;opacity:.6}.folio-portfolio-cta{transition:none}}
+
+/* Dedicated per-scene button placement, away from the chrome artwork and footer. */
+#drop .model-title small{color:#254500;font-weight:700;text-shadow:none}
+.screen .folio-portfolio-cta{position:absolute;right:114px;bottom:29px;z-index:5;width:260px;min-height:54px;height:54px;padding:0 18px;font:600 19px/1 var(--body);gap:12px}
+#core .folio-portfolio-cta{bottom:93px}
+.screen .folio-portfolio-cta:before{inset:-3px;box-shadow:0 0 12px 2px #c8ff3a65}
+#core .core-nav,#core .core-nav>a,#core .core-nav>button,#core .core-access{color:#000}
+@media(min-width:801px){
+ /* Identical positions and type on both screens; use the original chrome artwork as the final-screen capsule surface. */
+ #drop .access,#core .core-access{width:264px;height:79px;display:flex;justify-content:center;align-items:center;gap:12px;font:600 23px/1 var(--body);text-align:center}
+ #core .core-nav{width:663px;height:79px;padding:0;display:flex;justify-content:center;align-items:center;gap:32px;font:600 23px/1 var(--body);background:none;border:0;box-shadow:none;isolation:isolate}
+ #core .core-nav:before,#core .core-access:before{content:'';position:absolute;z-index:-1;pointer-events:none;background-image:url('assets/drop.png');background-size:1920px 1080px;background-repeat:no-repeat;border-radius:100px}
+ #core .core-nav:before{inset:-9px -12px -12px -12px;background-position:-613px -82px}
+ #core .core-access{position:absolute;isolation:isolate;background:none;border:0}
+ #core .core-access:before{inset:-9px -6px -12px -6px;background-position:-1534px -82px}
+ #core .core-nav>*{font:inherit}
+ #core .core-nav .selected:after{top:26px;left:50%;transform:translateX(-50%)}
+ #form .form-bottom{width:1000px;max-width:1000px}
+}
+@media(max-width:800px){
+ /* The button is a normal layout item on mobile, not a floating obstruction. */
+ body:not(.portfolio-page){padding-bottom:0}
+ .screen .stage>.folio-portfolio-cta{position:relative;right:auto;bottom:auto;align-self:flex-end;order:99;width:auto;min-height:46px;height:auto;padding:14px 19px;font:600 14px/1 var(--body);margin-top:12px;margin-bottom:7px}
+ #core .stage>.folio-portfolio-cta{bottom:auto}
+ #core .core-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;order:1;gap:0;width:100%;min-height:52px;padding:5px 6px;border:1px solid #111317;border-top-color:#f5f7fa;border-bottom-color:#b3d44d;border-radius:100px;background:linear-gradient(180deg,#f6f8fa 0%,#d7dce0 9%,#a5abb3 24%,#e0e3e7 42%,#bec3c9 60%,#90969f 83%,#555a62 95%,#191b1f 100%);box-shadow:inset 0 2px 2px #ffffffc9,inset 0 -3px 4px #101216a0,0 3px 0 #090a0c,0 9px 18px #0007;color:#000;white-space:nowrap;overflow:visible}
+ #core .core-nav>*{display:flex;justify-content:center;align-items:center;min-width:0;min-height:42px;font:600 clamp(11px,3.3vw,15px)/1 var(--body);letter-spacing:-.04em;padding:0 1px}
+ #core .core-nav .selected:after{top:auto;bottom:4px;left:50%;transform:translateX(-50%);width:4px;height:4px;background:#a6e421;box-shadow:0 0 4px #8bcc1f}
+ #core .brand{font-size:clamp(27px,7vw,36px);letter-spacing:1px}
+ #core .brand .brand-sub{font-size:clamp(11px,3.3vw,15px);letter-spacing:0}
+ #core .brand:before{width:23px;height:23px;margin-right:8px}
+ #core .core-access{position:absolute!important;top:27px!important;left:auto!important;right:22px;display:flex;justify-content:center;align-items:center;font:600 clamp(11px,3.3vw,15px)/1 var(--body);min-width:104px;min-height:40px;gap:7px;padding:10px 12px;border-radius:30px;background:linear-gradient(#eff1f3,#9a9ea4);color:#000;text-align:center}
+}
+@media(max-width:360px){
+ #core .brand{font-size:25px;letter-spacing:.5px}
+ #core .brand .brand-sub{font-size:11px}
+ #core .core-access{font-size:13px;gap:5px;padding-inline:10px}
+}
