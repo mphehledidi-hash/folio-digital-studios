@@ -200,8 +200,8 @@ html:not(.cinematic) #folio-work .work-bottom{display:grid}
  .portfolio-page #folio-work .work-group-name{font-size:clamp(20px,5.9vw,32px);padding:16px 21px 20px}
  .portfolio-page #folio-work .work-count{font-size:10px;white-space:nowrap}
  .portfolio-page #folio-work .work-track .work-slide{grid-template-columns:minmax(0,1fr);gap:16px;padding:4px 5px 18px}
- .portfolio-page #folio-work .work-visual{grid-row:1;padding:8px 4px 14px;gap:9px;grid-template-columns:minmax(0,1fr) minmax(0,.32fr)}
- .portfolio-page #folio-work .work-copy{grid-row:2;padding:33px clamp(26px,8.2vw,44px);border-radius:12%}
+ .portfolio-page #folio-work .work-visual{grid-row:2;padding:8px 4px 14px;gap:9px;grid-template-columns:minmax(0,1fr) minmax(0,.32fr)}
+ .portfolio-page #folio-work .work-copy{grid-row:1;padding:33px clamp(26px,8.2vw,44px);border-radius:12%}
  .portfolio-page #folio-work .work-copy-text{gap:12px}
  .portfolio-page #folio-work .work-name{font-size:clamp(31px,8vw,48px)}
  .portfolio-page #folio-work .work-desc{font-size:15px;line-height:1.55}
