@@ -113,7 +113,7 @@
    if(canScroll(dir)){root.scrollBy({top:dir*root.clientHeight*.86,behavior:behavior()});return true}
    finish(dir);return true;
  }
- function contact(){if(active)finish(1);else document.querySelector('#core')?.scrollIntoView({behavior:behavior()})}
+ function contact(){location.assign('index.html#core')}
  root.querySelector('[data-work-exit]').onclick=contact;
  root.querySelector('[data-work-continue]').onclick=contact;
  function layout(){if(active)leave();render()}
