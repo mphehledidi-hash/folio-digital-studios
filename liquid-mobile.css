@@ -1,0 +1,58 @@
+/* Mobile-only liquid chrome. The reflective artwork moves, never the layout. */
+@media(max-width:800px){
+ .folio-liquid-surface{
+   position:absolute;inset:0;display:block;z-index:-1;pointer-events:none;
+   transform-origin:center;overflow:hidden;isolation:isolate;
+   background-repeat:no-repeat;border-radius:inherit;
+ }
+ .folio-liquid-surface::after{
+   content:'';position:absolute;inset:-35% -65%;pointer-events:none;
+   background:linear-gradient(109deg,transparent 29%,#fff0 35%,#fff9 45%,#fff3 49%,#141a2938 54%,#ffffff28 58%,transparent 69%);
+   transform:translateX(-74%) rotate(-8deg);opacity:0;
+   mix-blend-mode:soft-light;
+ }
+ #main #drop .model.folio-liquid-ready,#main #form .cards .metal-card.folio-liquid-ready,#main #core .core-center.folio-liquid-ready{background-image:none!important;background-color:transparent!important}
+ .portfolio-page #folio-work .work-copy.folio-liquid-ready::before,.portfolio-page #folio-work .work-group-name.folio-liquid-ready::before,.portfolio-page #folio-work .work-nav.folio-liquid-ready::before,.portfolio-page #folio-work .work-contact.folio-liquid-ready::before,.portfolio-page #folio-work .work-end button.folio-liquid-ready::before{visibility:hidden}
+ .folio-liquid-ready{isolation:isolate}
+ .folio-liquid-ready.folio-liquid-active>.folio-liquid-surface{
+   animation:folio-liquid-form 1.85s cubic-bezier(.22,.64,.23,1) both;
+   will-change:transform,border-radius
+ }
+ .folio-liquid-ready.folio-liquid-active>.folio-liquid-surface::after{
+   animation:folio-liquid-reflection 1.85s cubic-bezier(.25,.5,.25,1) both;
+   will-change:transform,opacity
+ }
+ /* Chrome stretches, ripples in two directions and then settles at the original shape. */
+ @keyframes folio-liquid-form{
+   0%{transform:scale(.93,.91) skewX(-1.8deg);border-radius:39% 61% 48% 52% / 29% 41% 59% 71%}
+   24%{transform:scale(1.012,.965) skewX(1deg);border-radius:55% 45% 58% 42% / 42% 27% 73% 58%}
+   49%{transform:scale(.982,1.012) skewX(-.65deg);border-radius:27% 35% 32% 36% / 25% 30% 34% 28%}
+   73%{transform:scale(1.004,.994);border-radius:inherit}
+   100%{transform:none;border-radius:inherit}
+ }
+ @keyframes folio-liquid-reflection{
+   0%{transform:translateX(-74%) rotate(-8deg);opacity:0}
+   18%{opacity:.85}
+   54%{opacity:1}
+   83%{opacity:.38}
+   100%{transform:translateX(74%) rotate(-8deg);opacity:0}
+ }
+ /* Circular chrome stays circular; capsule chrome retains its full length. */
+ .folio-liquid-ready[data-liquid-shape="circle"].folio-liquid-active>.folio-liquid-surface{animation-name:folio-liquid-circle}
+ .folio-liquid-ready[data-liquid-shape="pill"].folio-liquid-active>.folio-liquid-surface{animation-name:folio-liquid-pill}
+ @keyframes folio-liquid-circle{
+   0%{transform:scale(.91,.96);border-radius:45% 55% 58% 42% / 56% 43% 57% 44%}
+   30%{transform:scale(1.01,.97);border-radius:57% 43% 42% 58% / 47% 56% 44% 53%}
+   60%{transform:scale(.986,1.005);border-radius:48% 52% 54% 46%}
+   100%{transform:none;border-radius:50%}
+ }
+ @keyframes folio-liquid-pill{
+   0%{transform:scale(.96,.88) skewX(-2deg)}
+   32%{transform:scale(1.005,.96) skewX(1.1deg)}
+   62%{transform:scale(.995,1.014) skewX(-.5deg)}
+   100%{transform:none}
+ }
+}
+@media(max-width:800px) and (prefers-reduced-motion:reduce){
+ .folio-liquid-ready>.folio-liquid-surface,.folio-liquid-ready>.folio-liquid-surface::after{animation:none!important;transform:none!important;will-change:auto!important}
+}
