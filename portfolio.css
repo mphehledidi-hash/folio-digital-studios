@@ -213,3 +213,28 @@ html:not(.cinematic) #folio-work .work-bottom{display:grid}
  .portfolio-page #folio-work .work-contact{min-width:96px;font-size:12px;padding-inline:9px}
  .portfolio-page #folio-work .work-copy{padding:30px 25px}
 }
+
+/* Portfolio actions: the same liquid-chrome capsule, and a restrained lime halo. */
+.portfolio-page #folio-work .work-end button{
+ position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;
+ gap:10px;min-width:clamp(152px,13.75vw,264px);min-height:clamp(48px,4.7vw,90px);
+ padding:8px 24px 12px;border:0;border-radius:100px;background:none;color:#080a0d;
+ font:600 clamp(14px,1.2vw,23px)/1 var(--body);white-space:nowrap
+}
+.portfolio-page #folio-work .work-end button:before{
+ content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+ background-image:var(--chrome-art);background-repeat:no-repeat;
+ background-size:690.65% 1038.46%;background-position:93.54% 8.61%;
+ filter:drop-shadow(0 5px 6px #0005)
+}
+.portfolio-page #folio-work .work-end button:hover{color:#080a0d}
+.portfolio-page #folio-work .work-link{position:relative;isolation:isolate;box-shadow:0 0 9px #9ee51a70;transition:box-shadow .25s ease}
+.portfolio-page #folio-work .work-link:before{
+ content:'';position:absolute;inset:-3px;border-radius:inherit;z-index:-1;pointer-events:none;
+ border:1px solid #c8ff3a;box-shadow:0 0 15px 3px #c8ff3a90;
+ animation:folio-project-glow 2.8s ease-in-out infinite
+}
+@keyframes folio-project-glow{0%,100%{opacity:.24}50%{opacity:.9}}
+.portfolio-page #folio-work .work-link:hover{box-shadow:0 0 20px #a6eb26aa}
+@media(max-width:800px){.portfolio-page #folio-work .work-end button{min-height:48px;font-size:14px;padding:10px 20px 13px}}
+@media(prefers-reduced-motion:reduce){.portfolio-page #folio-work .work-link:before{animation:none;opacity:.55}}
