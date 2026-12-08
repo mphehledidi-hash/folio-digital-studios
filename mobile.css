@@ -88,3 +88,6 @@
  #main #drop .model,#main #form .cards .metal-card{padding:20px;border-radius:27px}
 }
 @media(max-width:800px) and (prefers-reduced-motion:reduce){#main .mobile-chrome-arrive{animation:none!important}}
+
+/* Keep the closing section's mobile header minimal; desktop navigation is unchanged. */
+@media(max-width:800px){#main #core .stage>.core-nav{display:none}}
