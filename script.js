@@ -404,22 +404,4 @@ else configure();
 
 
 
-/* Mobile-only metallic card reveal. Keep all content in normal flow.
-   Desktop film and its original time tracks are unchanged. */
-(function mobileChromeReveal(){
- const mobile=matchMedia('(max-width:800px)');
- let observer=null;
- const targets=[...document.querySelectorAll('#drop .model,#form .metal-card,#core .core-center')];
- function setup(){
-   observer?.disconnect();observer=null;
-   targets.forEach(el=>el.classList.remove('mobile-chrome-arrive'));
-   if(!mobile.matches||reduced.matches||!('IntersectionObserver' in window))return;
-   observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
-     if(!entry.isIntersecting)return;
-     observer.unobserve(entry.target);
-     entry.target.classList.add('mobile-chrome-arrive');
-   }),{threshold:.16});
-   targets.forEach(el=>observer.observe(el));
- }
- mobile.addEventListener('change',setup);reduced.addEventListener('change',setup);setup();
-})();
+/* Mobile chrome motion is now provided by liquid-mobile.js. */
