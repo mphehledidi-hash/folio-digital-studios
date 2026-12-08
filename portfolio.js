@@ -24,7 +24,7 @@
        const frame=node('iframe');frame.title=project.name+' '+kind+' preview';frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');frame.setAttribute('sandbox','allow-scripts allow-same-origin');frame.referrerPolicy='no-referrer';
        const w=kind==='desktop'?1440:390,h=kind==='desktop'?900:810;
        frame.style.width=w+'px';frame.style.height=h+'px';frame.style.pointerEvents='none';
-       const resize=()=>{if(screen.isConnected)frame.style.transform='scale('+screen.clientWidth/w+')'};
+       const resize=()=>{if(!screen.isConnected)return;const scale=Math.min(screen.clientWidth/w,screen.clientHeight/h);if(!scale)return;frame.style.transform='scale('+scale+')';frame.style.left=(screen.clientWidth-w*scale)/2+'px';frame.style.top=(screen.clientHeight-h*scale)/2+'px'};
        frame.onload=resize;screen.append(frame);resize();
        if('ResizeObserver' in window){const ro=new ResizeObserver(resize);ro.observe(screen);frame._workObserver=ro}
        frame.src=project.url;
