@@ -238,3 +238,35 @@ html:not(.cinematic) #folio-work .work-bottom{display:grid}
 .portfolio-page #folio-work .work-link:hover{box-shadow:0 0 20px #a6eb26aa}
 @media(max-width:800px){.portfolio-page #folio-work .work-end button{min-height:48px;font-size:14px;padding:10px 20px 13px}}
 @media(prefers-reduced-motion:reduce){.portfolio-page #folio-work .work-link:before{animation:none;opacity:.55}}
+
+/* Distinct portfolio motion: a flowing horizontal wave reveals each intact
+   chrome panel, instead of replaying the studio's frame-by-frame formation. */
+@media(max-width:800px){
+ .portfolio-page #folio-work .work-copy.portfolio-liquid-flow,
+ .portfolio-page #folio-work .work-group-name.portfolio-liquid-flow{
+   animation:portfolio-liquid-wave 1.25s cubic-bezier(.2,.64,.28,1) both;
+   will-change:clip-path,transform;
+ }
+ .portfolio-page #folio-work .work-group-name.portfolio-liquid-flow{animation-duration:1s}
+ @keyframes portfolio-liquid-wave{
+   0%{
+     clip-path:polygon(-8% -8%,7% -8%,13% 6%,4% 20%,12% 34%,6% 48%,15% 62%,8% 77%,16% 92%,11% 108%,-8% 108%);
+     transform:translate3d(-9px,0,0) scale(.99,1);
+   }
+   30%{
+     clip-path:polygon(-8% -8%,39% -8%,48% 6%,57% 20%,44% 34%,35% 48%,49% 62%,60% 77%,49% 92%,39% 108%,-8% 108%);
+     transform:translate3d(-5px,0,0) scale(.995,1);
+   }
+   62%{
+     clip-path:polygon(-8% -8%,84% -8%,91% 6%,96% 20%,87% 34%,78% 48%,91% 62%,98% 77%,89% 92%,84% 108%,-8% 108%);
+     transform:translate3d(0,0,0) scale(1,1);
+   }
+   100%{
+     clip-path:polygon(-8% -8%,108% -8%,108% 6%,108% 20%,108% 34%,108% 48%,108% 62%,108% 77%,108% 92%,108% 108%,-8% 108%);
+     transform:none;
+   }
+ }
+}
+@media(max-width:800px) and (prefers-reduced-motion:reduce){
+ .portfolio-page #folio-work .work-copy.portfolio-liquid-flow,.portfolio-page #folio-work .work-group-name.portfolio-liquid-flow{animation:none!important;clip-path:none!important;transform:none!important;will-change:auto!important}
+}
