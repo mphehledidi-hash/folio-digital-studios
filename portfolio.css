@@ -135,7 +135,7 @@ html:not(.cinematic) #folio-work .work-bottom{display:grid}
 
 /* Portfolio chrome: sample the original Folio artwork, rather than introduce a second visual identity. */
 .portfolio-page{background:#26272a url("data:image/webp;base64,UklGRv4BAABXRUJQVlA4IPIBAACQHgCdASpAAUABPnk8nEskoyKioCgAkA8JaW78fI5Y3UnHn0RHfQBWy3gHvtk483qHi80ziVAz+8LhMxJAtSQIOPxxChR7zHyINWQZ/BHe9YwVil24bZOF8jB+e1O/IKoSgGfKUulmVKhNbxbHuNnk5D320Ilyyq+O+FgfFY9MTaDpi0x45hPqFYwOVVBgH7Nm+WHiLK0707p3ROEyQPijsR6YgWS7XkdpY0ky1kTjME2iBcW0/fIKgWPSl2X1m0pQHRYRXj+gAABFIRTSkOl3/IJ3TuiIZTuLPxmwvfkFDwZv8B3NNINH3Ckw53ojcvhXsHsDw45Bn7MJ15IgAP7rLSKDr983kqiuvORP9T/6A97LBgy2yB1WNCru+X3KwqWA1UcaYo5QoGpoZChPjmZR6Kqh9AlozQBv+is76WS0VDqPqqynVNjFvsdYDqNhF5OF5n7TnivkxAXk4BFYEYpPXJfya0gwJXXVRVl296vnl10UJxxsvB21nv2E3DC6YfukBLr0uUjeVGxRkO/khsSDVeBcajv+zNaeWTEPzUGllm4nicYpRUQiV05m0jXjzDak4FY8FJkcBCFrx52LT29K8maPY/jxngdt5zLAX6VL4a+jcLLhI6mxBVGWif9flMOCiLqU+K5Z6lc6Kqqf297whAA=") repeat;background-size:320px 320px}
-.portfolio-page #folio-work{background:transparent;--chrome-art:url('assets/drop.png');--chrome-edge:linear-gradient(180deg,#e9edf0,#707780 17%,#17191c 33%,#b6bdc5 43%,#50565e 80%,#141618 94%,#a8c934 99%)}
+.portfolio-page #folio-work{background:transparent;--chrome-art:url('assets/drop.webp');--chrome-edge:linear-gradient(180deg,#e9edf0,#707780 17%,#17191c 33%,#b6bdc5 43%,#50565e 80%,#141618 94%,#a8c934 99%)}
 .portfolio-page #folio-work .work-shell{max-width:1920px;padding:clamp(25px,5.2vw,100px) clamp(20px,5.6vw,108px) 60px;gap:30px}
 .portfolio-page #folio-work .work-top{grid-template-columns:minmax(0,1fr) minmax(300px,1.8fr) minmax(0,1fr);align-items:center;gap:clamp(14px,3vw,58px)}
 .portfolio-page #folio-work .work-brand{display:flex;align-items:center;gap:14px;position:relative;font:600 clamp(25px,2.24vw,43px)/1 var(--display);letter-spacing:1.4px;white-space:nowrap}
@@ -239,37 +239,49 @@ html:not(.cinematic) #folio-work .work-bottom{display:grid}
 @media(max-width:800px){.portfolio-page #folio-work .work-end button{min-height:48px;font-size:14px;padding:10px 20px 13px}}
 @media(prefers-reduced-motion:reduce){.portfolio-page #folio-work .work-link:before{animation:none;opacity:.55}}
 
-/* Rounded liquid spread: reveal with a continuously curved leading edge.
-   Negative outer insets preserve the chrome rim and shadow at the end. */
+/* A droplet pools across the surface before the copy comes into view. */
 @media(max-width:800px){
- .portfolio-page #folio-work .work-copy.portfolio-liquid-flow,
- .portfolio-page #folio-work .work-group-name.portfolio-liquid-flow{
-   animation:portfolio-liquid-wave 1.25s cubic-bezier(.22,.65,.22,1) both;
-   will-change:clip-path,transform;
+ .portfolio-page #folio-work .portfolio-liquid-flow::before{
+   transform-origin:44% 58%;
+   animation:portfolio-surface-spread 2.1s cubic-bezier(.2,.65,.25,1) both;
+   will-change:transform,border-radius;
  }
- .portfolio-page #folio-work .work-group-name.portfolio-liquid-flow{animation-duration:1s}
- @keyframes portfolio-liquid-wave{
-   0%{clip-path:inset(-5% 87% -5% -5% round 48% 52% 48% 52% / 45% 50% 50% 55%);transform:translate3d(-8px,0,0) scale(.985,1.01)}
-   22%{clip-path:inset(-5% 60% -5% -5% round 36% 64% 55% 45% / 30% 48% 52% 35%);transform:translate3d(-4px,0,0) scale(.995,1.003)}
-   48%{clip-path:inset(-5% 31% -5% -5% round 24% 49% 41% 26% / 24% 40% 60% 26%);transform:translate3d(-1px,0,0) scale(.998,1.002)}
-   72%{clip-path:inset(-6% 8% -6% -6% round 15% 34% 28% 16% / 16% 32% 40% 16%);transform:none}
-   90%{clip-path:inset(-10% -5% -10% -8% round 12% 19% 17% 12% / 12% 19% 17% 12%);transform:none}
-   100%{clip-path:inset(-16% -16% -16% -16% round 10% 10% 10% 10% / 10% 10% 10% 10%);transform:none}
+ @keyframes portfolio-surface-spread{
+   0%{transform:translate3d(-12%,8%,0) scale(.10,.045) rotate(-5deg);border-radius:47% 53% 44% 56% / 53% 44% 56% 47%}
+   20%{transform:translate3d(-8%,6%,0) scale(.44,.16) rotate(-2deg);border-radius:42% 58% 54% 46% / 60% 43% 57% 40%}
+   45%{transform:translate3d(-3%,3%,0) scale(.83,.43) rotate(.6deg);border-radius:34% 66% 45% 55% / 45% 38% 62% 55%}
+   72%{transform:translate3d(0,0,0) scale(1.035,.84);border-radius:24% 29% 21% 28% / 30% 22% 29% 23%}
+   90%{transform:scale(.995,1.015);border-radius:16% 15% 17% 14%}
+   100%{transform:none;border-radius:inherit}
  }
- .portfolio-page #folio-work .work-copy.portfolio-liquid-flow::after,
- .portfolio-page #folio-work .work-group-name.portfolio-liquid-flow::after{
-   content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:2;
-   background:linear-gradient(110deg,transparent 20%,#ffffff00 33%,#ffffff40 46%,#ffffff16 53%,transparent 68%);
-   background-size:220% 100%;background-repeat:no-repeat;
-   animation:portfolio-liquid-highlight 1.25s ease-in-out both;
+ .portfolio-page #folio-work .work-group-name.portfolio-liquid-flow::before{animation-name:portfolio-pill-spread}
+ @keyframes portfolio-pill-spread{
+   0%{transform:translate3d(-12%,10%,0) scale(.06,.3);border-radius:50%}
+   30%{transform:translate3d(-6%,4%,0) scale(.42,.68);border-radius:48% 52% 43% 57%}
+   70%{transform:scale(.94,1.05);border-radius:100px}
+   100%{transform:none;border-radius:100px}
  }
- @keyframes portfolio-liquid-highlight{
-   0%{background-position:100% 0;opacity:0}
-   30%{opacity:.65}
-   100%{background-position:0 0;opacity:0}
+ .portfolio-page #folio-work .portfolio-liquid-flow::after{
+   content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:1;
+   background:radial-gradient(ellipse at 40% 62%,transparent 30%,#ffffff65 35%,transparent 42%),linear-gradient(112deg,transparent 32%,#ffffff5c 49%,transparent 60%);
+   mix-blend-mode:screen;transform-origin:44% 58%;
+   animation:portfolio-surface-reflection 2.3s ease-out both;
  }
+ @keyframes portfolio-surface-reflection{
+   0%{opacity:0;transform:translate(-9%,6%) scale(.08,.03)}
+   25%{opacity:.55;transform:translate(-5%,4%) scale(.48,.21)}
+   65%{opacity:.22;transform:scale(.95,.76)}
+   100%{opacity:0;transform:scale(1.02,1)}
+ }
+ .portfolio-page #folio-work .portfolio-liquid-flow .work-copy-text>*{animation:portfolio-copy-arrive 1s ease both;animation-delay:2s}
+ .portfolio-page #folio-work .portfolio-liquid-flow .work-copy-text>:nth-child(2){animation-delay:2.15s}
+ .portfolio-page #folio-work .portfolio-liquid-flow .work-copy-text>:nth-child(3){animation-delay:2.3s}
+ .portfolio-page #folio-work .portfolio-liquid-flow .work-copy-text>:nth-child(4){animation-delay:2.45s}
+ .portfolio-page #folio-work .portfolio-liquid-flow .work-cta{animation:portfolio-copy-arrive 1s ease 2.6s both}
+ .portfolio-page #folio-work .portfolio-liquid-flow .liquid-label{display:block;animation:portfolio-copy-arrive 1s ease 1.8s both}
+ @keyframes portfolio-copy-arrive{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 }
 @media(max-width:800px) and (prefers-reduced-motion:reduce){
- .portfolio-page #folio-work .work-copy.portfolio-liquid-flow,.portfolio-page #folio-work .work-group-name.portfolio-liquid-flow{animation:none!important;clip-path:none!important;transform:none!important;will-change:auto!important}
- .portfolio-page #folio-work .portfolio-liquid-flow::after{animation:none!important;opacity:0!important}
+ .portfolio-page #folio-work .portfolio-liquid-flow::before,.portfolio-page #folio-work .portfolio-liquid-flow::after,.portfolio-page #folio-work .portfolio-liquid-flow .work-copy-text>*,.portfolio-page #folio-work .portfolio-liquid-flow .work-cta,.portfolio-page #folio-work .portfolio-liquid-flow .liquid-label{animation:none!important;transform:none!important;will-change:auto}
+ .portfolio-page #folio-work .portfolio-liquid-flow::after{opacity:0!important}
 }

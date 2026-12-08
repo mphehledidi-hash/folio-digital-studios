@@ -1,29 +1,32 @@
-/* Original rendered liquid metal sequences. Permanent card layout, temporary canvas. */
+/* Native-resolution liquid and its matching final frame share one geometry. */
 @media(max-width:800px){
- .folio-liquid-playing{isolation:isolate}
- .folio-liquid-film{
-   position:absolute;inset:0;width:100%;height:100%;display:block;z-index:4;
-   pointer-events:none;opacity:1;border-radius:0;
-   transition:opacity .24s ease;
+ #main #drop .model,#main #form .cards .metal-card,#main #core .core-center{
+   background-size:100% 100%;background-position:center;background-repeat:no-repeat;
+   background-color:transparent;border:0;box-shadow:none;
  }
- /* Content remains in the grid and cannot change the card's height.
-    Do not show words floating on an unformed piece of metal. */
- .folio-liquid-playing:not(.folio-liquid-settling)>:not(.folio-liquid-film){opacity:0!important}
- .folio-liquid-settling>.folio-liquid-film{opacity:0}
- .folio-liquid-settling>:not(.folio-liquid-film){transition:opacity .24s ease}
+ #main #drop .model{background-image:url('assets/liquid/hd/hero-still.webp')}
+ #main #form .cards .metal-card[data-card=flow]{background-image:url('assets/liquid/hd/design-still.webp')}
+ #main #form .cards .metal-card[data-card=fuse]{background-image:url('assets/liquid/hd/build-still.webp')}
+ #main #form .cards .metal-card[data-card=forge]{background-image:url('assets/liquid/hd/motion-still.webp')}
+ #main #core .core-center{background-image:url('assets/liquid/hd/core-still.webp')}
+ .folio-liquid-playing{isolation:isolate}
+ .folio-liquid-film{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:4;pointer-events:none;object-fit:fill;border-radius:0;background:transparent}
+ #main .folio-liquid-playing{background-image:none!important;filter:none}
+ .folio-liquid-awaiting>:not(.folio-liquid-film),.folio-liquid-playing>:not(.folio-liquid-film){opacity:0!important}
+ .folio-liquid-revealing>:not(.folio-liquid-film){animation:folio-content-arrive 1.35s ease calc(var(--liquid-order,0)*140ms) both}
+ @keyframes folio-content-arrive{from{opacity:0;transform:translate3d(0,7px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+ /* These are actual rendered chrome droplets, including their reflected light. */
+ #main #drop .stage>.beads>span::before{
+   width:var(--bead-size,30px);height:var(--bead-size,30px);border:0;border-radius:0;
+   background:transparent url('assets/liquid/hd/process-droplet.webp') center/contain no-repeat;
+   box-shadow:none;filter:drop-shadow(0 3px 2px #0009);
+ }
+ #main #drop .stage>.beads>span:nth-child(1){--bead-size:32px}
+ #main #drop .stage>.beads>span:nth-child(2){--bead-size:26px}
+ #main #drop .stage>.beads>span:nth-child(3){--bead-size:34px}
+ #main #drop .stage>.beads>span:nth-child(4){--bead-size:27px}
 }
 @media(max-width:800px) and (prefers-reduced-motion:reduce){
  .folio-liquid-film{display:none!important}
- .folio-liquid-playing>:not(.folio-liquid-film){opacity:1!important}
-}
-
-/* Composite the keyed liquid directly onto the site, without a rectangular movie background. */
-@media(max-width:800px){
- .folio-liquid-film{background:transparent!important}
- #main #drop .model.folio-liquid-playing:not(.folio-liquid-settling),
- #main #form .cards .metal-card.folio-liquid-playing:not(.folio-liquid-settling),
- #main #core .core-center.folio-liquid-playing:not(.folio-liquid-settling){
-   background-image:none!important;background-color:transparent!important;box-shadow:none!important
- }
- .portfolio-page #folio-work .work-copy.folio-liquid-playing:not(.folio-liquid-settling)::before{visibility:hidden}
+ .folio-liquid-awaiting>:not(.folio-liquid-film),.folio-liquid-playing>:not(.folio-liquid-film),.folio-liquid-revealing>:not(.folio-liquid-film){animation:none!important;opacity:1!important;transform:none!important}
 }

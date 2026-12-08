@@ -3,7 +3,7 @@ const {spawn}=require('node:child_process');
 const fs=require('node:fs');
 const server=spawn('python3',['-m','http.server','18762','--bind','127.0.0.1'],{stdio:'ignore'});
 (async()=>{
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined});
  const failures=[];fs.mkdirSync('mobile-review',{recursive:true});
  try{
   await new Promise(r=>setTimeout(r,800));

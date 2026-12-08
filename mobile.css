@@ -111,13 +111,13 @@
  /* Original clean artwork bounds on a 960 x 540 reference grid:
     hero: x510 y125 w400 h360; service tiles: x60/353/640 y140. */
  #main #drop .model{
-   background-image:url('assets/drop.png');
+   background-image:url('assets/drop.webp');
    background-size:240% 150%;
    background-position:91.0714% 69.4444%;
    padding-block:clamp(30px,10vw,55px);
  }
  #main #form .cards .metal-card{
-   background-image:url('assets/form.png');
+   background-image:url('assets/form.webp');
    padding-block:clamp(32px,10.5vw,56px);
  }
  #main #form .cards .metal-card[data-card=flow]{background-size:352.9412% 162.1622%;background-position:8.7209% 67.6329%}
