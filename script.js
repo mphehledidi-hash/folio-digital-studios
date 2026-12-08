@@ -404,106 +404,22 @@ else configure();
 
 
 
-/* Mobile adaptation of the three complete ORIGINAL transformations.
-   The stage lives in normal page flow and replaces its finished UI temporarily.
-   The services sequence belongs to the entire group, not to the first card. */
-(function mobileLiquidComposition(){
-  const mobile=matchMedia('(max-width:800px)');
-  const specs=[
-    {name:'drop',target:document.querySelector('#drop .model'),asset:'full-drop.webp',ms:6250},
-    {name:'form',target:document.querySelector('#form .cards'),asset:'full-form-complete.webp',ms:7150},
-    {name:'core',target:document.querySelector('#core .core-center'),asset:'full-core-complete.webp',ms:7150}
-  ].filter(s=>s.target).map(s=>({...s,stage:null,img:null,url:null,blob:null,promise:null,state:'idle',timer:0,generation:0}));
-  let enabled=false,scheduled=0;
-  function viewportRect(el){
-    const r=el.getBoundingClientRect(),v=window.visualViewport,top=v?.offsetTop||0,height=v?.height||innerHeight;
-    return {r,top,height,bottom:top+height,visible:Math.max(0,Math.min(r.bottom,top+height)-Math.max(r.top,top))};
-  }
-  function preload(s){
-    if(s.promise)return s.promise;
-    s.promise=fetch('assets/liquid/'+s.asset,{cache:'force-cache'}).then(r=>{
-      if(!r.ok||!(r.headers.get('content-type')||'').startsWith('image/'))throw new Error('Animation missing');
-      return r.blob();
-    }).then(blob=>{s.blob=blob;schedule();return blob}).catch(()=>{s.state='unavailable';reveal(s,false);return null});
-    return s.promise;
-  }
-  function makeStage(s){
-    const stage=document.createElement('div');stage.className='folio-formation folio-formation-preparing';stage.dataset.scene=s.name;
-    stage.setAttribute('aria-hidden','true');
-    s.target.before(stage);s.stage=stage;
-    s.target.classList.add('folio-forming');
-  }
-  function dispose(s){
-    clearTimeout(s.timer);s.timer=0;
-    s.stage?.remove();s.stage=null;s.img=null;
-    if(s.url)URL.revokeObjectURL(s.url);s.url=null;
-  }
-  function reveal(s,animate=true){
-    ++s.generation;
-    dispose(s);
-    s.target.classList.remove('folio-forming');
-    if(animate&&enabled){s.target.classList.add('folio-formation-result');s.timer=setTimeout(()=>s.target.classList.remove('folio-formation-result'),750)}
-    if(s.state!=='unavailable')s.state='done';
-  }
-  function playScene(s){
-    if(s.state!=='waiting'||!s.blob||!s.stage)return;
-    const run=++s.generation;
-    s.state='decoding';
-    const img=new Image();s.img=img;img.alt='';img.decoding='sync';
-    s.url=URL.createObjectURL(s.blob);
-    img.onload=()=>{
-      if(run!==s.generation||!enabled||!s.stage)return;
-      clearTimeout(s.timer);
-      s.stage.classList.remove('folio-formation-preparing');
-      s.state='playing';
-      s.timer=setTimeout(()=>{if(run===s.generation)reveal(s,true)},s.ms);
-    };
-    img.onerror=()=>{if(run===s.generation){s.state='unavailable';reveal(s,false)}};
-    s.stage.append(img);
-    s.timer=setTimeout(()=>{if(run===s.generation)reveal(s,false)},5000);
-    img.src=s.url;
-  }
-  function tick(){
-    scheduled=0;
-    if(!enabled||document.hidden||dialog.open)return;
-    for(const s of specs){
-      if(s.state==='done'||s.state==='unavailable')continue;
-      const q=viewportRect(s.stage||s.target);
-      if(s.state==='idle'){
-        // Prepare the composition before it arrives on screen. Never turn a visible
-        // finished card into a tiny movie after the visitor has already seen it.
-        if(q.r.bottom<=q.top){reveal(s,false);continue}
-        if(q.r.top<q.bottom+q.height*1.25){
-          s.state='waiting';makeStage(s);void preload(s);
-
-        }
-      }
-      if(!s.stage)continue;
-      const v=viewportRect(s.stage);
-      // Scrolling remains native; if the visitor passes the animation, immediately
-      // reveal every corresponding card rather than hiding or blocking content.
-      if(v.r.bottom<v.top){reveal(s,false);continue}
-      if(s.state==='waiting'&&v.visible>=Math.min(v.r.height*.52,v.height*.45)){
-        if(s.blob){clearTimeout(s.timer);s.timer=0;playScene(s)}
-        else if(!s.timer)s.timer=setTimeout(()=>{if(s.state==='waiting')reveal(s,false)},6500);
-      }else if(s.state==='waiting'&&s.timer){clearTimeout(s.timer);s.timer=0}
-    }
-  }
-  function schedule(){if(enabled&&!scheduled)scheduled=requestAnimationFrame(tick)}
-  function setup(){
-    const next=mobile.matches&&!reduced.matches;
-    if(next===enabled)return;
-    enabled=next;
-    if(!enabled){if(scheduled)cancelAnimationFrame(scheduled);scheduled=0;for(const s of specs){reveal(s,false);s.target.classList.remove('folio-formation-result');s.state='idle'}return}
-    for(const s of specs){if(s.state==='done')s.state='idle';void preload(s)}
-    // Initial layout is prepared synchronously before the first mobile paint.
-    tick();
-  }
-  addEventListener('scroll',schedule,{passive:true});
-  addEventListener('resize',schedule,{passive:true});
-  window.visualViewport?.addEventListener('resize',schedule,{passive:true});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const s of specs)if(s.stage)reveal(s,false)}else schedule()});
-  dialog.addEventListener('close',schedule);
-  mobile.addEventListener('change',setup);reduced.addEventListener('change',setup);
-  setup();
+/* Mobile-only metallic card reveal. Keep all content in normal flow.
+   Desktop film and its original time tracks are unchanged. */
+(function mobileChromeReveal(){
+ const mobile=matchMedia('(max-width:800px)');
+ let observer=null;
+ const targets=[...document.querySelectorAll('#drop .model,#form .metal-card,#core .core-center')];
+ function setup(){
+   observer?.disconnect();observer=null;
+   targets.forEach(el=>el.classList.remove('mobile-chrome-arrive'));
+   if(!mobile.matches||reduced.matches||!('IntersectionObserver' in window))return;
+   observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
+     if(!entry.isIntersecting)return;
+     observer.unobserve(entry.target);
+     entry.target.classList.add('mobile-chrome-arrive');
+   }),{threshold:.16});
+   targets.forEach(el=>observer.observe(el));
+ }
+ mobile.addEventListener('change',setup);reduced.addEventListener('change',setup);setup();
 })();
