@@ -75,3 +75,47 @@
 html:not(.cinematic) #folio-work .work-bottom{display:none}
 html:not(.cinematic) #folio-work .work-slide+.work-slide{margin-top:48px;padding-top:36px;border-top:1px solid #ffffff20}
 @media(prefers-reduced-motion:reduce){#folio-work,#folio-work .work-slide{animation:none!important}#folio-work .work-device{transform:none}}
+
+/* Category galleries — independent axes, content in normal flow. */
+#folio-work .work-shell{height:auto;min-height:100svh;gap:28px}
+#folio-work .work-deck{display:flex;flex-direction:column;align-items:stretch;gap:0;flex:none;min-width:0;perspective:none}
+#folio-work .work-group{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:22px;padding:32px 0 38px;border-bottom:1px solid #ffffff23;scroll-margin-top:24px}
+#folio-work .work-group-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px}
+#folio-work .work-group-name{font:500 clamp(27px,3vw,52px)/1.05 var(--display);letter-spacing:-.035em;margin:0}
+#folio-work .work-track{position:relative;display:flex;align-items:stretch;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;min-width:0;touch-action:pan-x pan-y;padding:0 0 10px}
+#folio-work .work-track::-webkit-scrollbar{display:none}
+#folio-work .work-track:focus-visible{outline:1px solid var(--accent);outline-offset:4px}
+#folio-work .work-track .work-slide{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;margin:0;padding:4px 0 12px;border:0;opacity:.45;transform:scale(.97);transform-origin:center;transition:opacity .6s ease,transform .75s cubic-bezier(.16,1,.3,1)}
+#folio-work .work-track .work-slide.is-current{opacity:1;transform:none}
+#folio-work .work-copy{display:flex;flex-direction:column;align-items:flex-start;align-self:stretch;justify-content:center;gap:0;min-width:0;min-height:0}
+#folio-work .work-copy-text{display:flex;flex-direction:column;align-items:flex-start;gap:15px;width:100%}
+#folio-work .work-copy-text>*{position:static;max-width:100%;overflow-wrap:anywhere}
+#folio-work .work-cta{display:block;flex:none;width:100%;padding-top:30px;padding-bottom:8px}
+#folio-work .work-link{position:static;display:inline-flex;max-width:100%;white-space:nowrap;min-height:44px}
+#folio-work .work-bottom{display:grid;grid-template-columns:minmax(70px,220px) auto 1fr;gap:14px;padding-top:0;border:0}
+#folio-work .work-bottom [hidden]{display:none!important}
+#folio-work .work-actions button:disabled{opacity:.25;cursor:default;pointer-events:none}
+#folio-work .work-end{display:flex;justify-content:flex-end;padding:16px 0}
+#folio-work .work-end button{display:flex;align-items:center;gap:12px;border:1px solid #ffffff45;border-radius:100px;padding:14px 22px;font-weight:600}
+#folio-work .work-end button:hover{border-color:var(--accent);color:var(--accent)}
+@media(min-width:801px){
+ .cinematic #folio-work .work-shell{height:auto;min-height:100dvh;padding:clamp(22px,4vh,56px) 5.6vw;gap:24px}
+ .cinematic #folio-work .work-group{min-height:calc(100dvh - 100px)}
+ .cinematic #folio-work .work-visual{max-width:min(100%,calc(max(260px,100dvh - 270px)*1.65));justify-self:end}
+ #folio-work .work-name{font-size:clamp(32px,3.7vw,66px);line-height:1.04}
+ #folio-work .work-desc{font-size:clamp(15px,1.15vw,20px)}
+}
+@media(max-width:800px){
+ #folio-work .work-group{padding:25px 0 30px;gap:18px}
+ #folio-work .work-track .work-slide{grid-template-columns:1fr;gap:20px}
+ #folio-work .work-visual{grid-row:1}
+ #folio-work .work-copy{grid-row:2}
+ #folio-work .work-name{font-size:clamp(31px,8vw,56px)}
+ #folio-work .work-copy-text{gap:10px}
+ #folio-work .work-cta{padding-top:24px}
+ #folio-work .work-bottom{grid-template-columns:minmax(50px,1fr) auto;gap:10px}
+ #folio-work .work-scroll-note{grid-column:1/-1;text-align:left;font-size:9px}
+ #folio-work .work-group-name{font-size:clamp(23px,6vw,36px)}
+}
+html:not(.cinematic) #folio-work .work-bottom{display:grid}
+@media(prefers-reduced-motion:reduce){#folio-work .work-track .work-slide{transition:none;transform:none}}
