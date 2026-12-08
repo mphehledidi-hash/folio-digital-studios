@@ -134,3 +134,45 @@
 @media(max-width:360px){
  #main #drop .model,#main #form .cards .metal-card{padding-inline:26px;padding-block:29px;border-radius:40px}
 }
+
+/* Original four-stage chrome droplets: a compact mobile process rail. */
+@media(max-width:800px){
+ #main #drop .stage>.beads{
+   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-column:1/-1;
+   position:relative;inset:auto;order:5;width:100%;max-width:100%;
+   gap:6px;align-items:end;text-align:center;padding:10px 0 13px;
+   margin:0;isolation:isolate
+ }
+ #main #drop .stage>.beads>span{
+   position:relative;inset:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+   gap:10px;min-width:0;margin:0;color:var(--accent);
+   font:600 clamp(8px,2.5vw,12px)/1.3 var(--mono);letter-spacing:.02em;white-space:nowrap
+ }
+ #main #drop .stage>.beads>span::before{
+   content:'';display:block;flex:none;width:var(--bead-size,22px);height:var(--bead-size,22px);
+   border-radius:48% 52% 54% 46% / 53% 45% 55% 47%;
+   background:
+     radial-gradient(ellipse at 28% 19%,#fff 0%,#fdfefe 7%,#d8e0e7 16%,#ffffff00 29%),
+     radial-gradient(ellipse at 76% 68%,#f5f7fb 0%,#a3aeb8 12%,#ffffff00 35%),
+     conic-gradient(from 28deg,#e8edf0,#3b414a 18%,#f8fbfd 28%,#4c535e 45%,#0f1216 54%,#ccd3db 69%,#fff 80%,#88919c 91%,#e8edf0);
+   border:1px solid #d1d6dd;
+   box-shadow:inset 0 0 1px 1px #11151c99,0 3px 5px #0009,0 0 3px #ffffff38;
+   transform-origin:center;
+ }
+ #main #drop .stage>.beads>span:nth-child(1){--bead-size:24px;--bead-delay:0ms}
+ #main #drop .stage>.beads>span:nth-child(2){--bead-size:17px;--bead-delay:100ms}
+ #main #drop .stage>.beads>span:nth-child(3){--bead-size:25px;--bead-delay:200ms}
+ #main #drop .stage>.beads>span:nth-child(4){--bead-size:15px;--bead-delay:300ms}
+ #main #drop .stage>.beads.beads-arrived>span::before{
+   animation:folio-droplet-arrive 1.05s cubic-bezier(.2,.65,.24,1) var(--bead-delay,0ms) both
+ }
+ @keyframes folio-droplet-arrive{
+   0%{opacity:0;transform:translate3d(-9px,-13px,0) scale(.45,1.2) rotate(-30deg)}
+   38%{opacity:1;transform:translate3d(0,2px,0) scale(1.17,.86) rotate(14deg)}
+   68%{transform:translate3d(0,-2px,0) scale(.94,1.08) rotate(-7deg)}
+   100%{opacity:1;transform:none}
+ }
+ #main #drop .stage>.model{order:6}
+ #main #drop .stage>.proof{order:7}
+}
+@media(max-width:800px) and (prefers-reduced-motion:reduce){#main #drop .stage>.beads>span::before{animation:none!important;transform:none!important;opacity:1!important}}
