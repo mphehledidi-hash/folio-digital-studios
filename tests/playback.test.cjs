@@ -44,8 +44,8 @@ async function settled(p,time) {
   try {
     await p.waitForFunction(t => {const v=document.querySelector('#cinema-video');return v.paused&&!v.seeking&&Math.abs(v.currentTime-t)<.08;},time);
   } catch(error) {
-    error.message+='\nMedia state: '+JSON.stringify(await p.locator('#cinema-video').evaluate(v=>({time:v.currentTime,paused:v.paused,seeking:v.seeking,ready:v.readyState,network:v.networkState,error:v.error?.message,cinematic:document.documentElement.className})));
-    throw error;
+    const detail='Media state: '+JSON.stringify(await p.locator('#cinema-video').evaluate(v=>({time:v.currentTime,paused:v.paused,seeking:v.seeking,ready:v.readyState,network:v.networkState,error:v.error?.message,cinematic:document.documentElement.className})));
+    throw new Error(detail,{cause:error});
   }
 }
 async function scene(p,id) {
