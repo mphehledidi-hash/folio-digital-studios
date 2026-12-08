@@ -81,7 +81,7 @@
    track.addEventListener('scroll',()=>{if(!row.raf)row.raf=requestAnimationFrame(()=>{row.raf=0;update(row)})},{passive:true});
    track.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();page(row,row.index+(e.key==='ArrowRight'?1:-1))}});
    // Trackpad horizontal gestures stay within this category. Shift+wheel works on a mouse.
-   track.addEventListener('wheel',e=>{if(e.ctrlKey)return;const x=e.shiftKey&&Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX;if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();e.stopPropagation();track.scrollLeft+=x*(e.deltaMode===1?16:e.deltaMode===2?track.clientWidth:1)}},{passive:false});
+   let lastShift=0;track.addEventListener('wheel',e=>{if(e.ctrlKey)return;if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.stopPropagation();return}if(e.shiftKey){e.preventDefault();e.stopPropagation();const now=performance.now();if(now-lastShift>230&&e.deltaY)page(row,row.index+Math.sign(e.deltaY));lastShift=now}},{passive:false});
    if(items.length===1){progress.hidden=true;actions.hidden=true}
    section.append(head,track,foot);deck.append(section);rows.push(row);
  }
