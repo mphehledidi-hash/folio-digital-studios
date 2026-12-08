@@ -176,3 +176,33 @@
  #main #drop .stage>.proof{order:7}
 }
 @media(max-width:800px) and (prefers-reduced-motion:reduce){#main #drop .stage>.beads>span::before{animation:none!important;transform:none!important;opacity:1!important}}
+
+/* Restore the original rendered chrome to the mobile header and actions. */
+@media(max-width:800px){
+ #main .stage>.brand:before{
+   background:transparent url('assets/liquid/hd/process-droplet.webp') center/contain no-repeat;
+   border:0;border-radius:0;box-shadow:none;
+ }
+ #main #drop .stage>.nav,
+ #main #drop .stage>.access,
+ #main #core .stage>.core-access,
+ #main #drop .stage>.start{
+   position:relative;isolation:isolate;background:none;border:0;box-shadow:none;
+ }
+ #main #drop .stage>.nav:before,
+ #main #drop .stage>.access:before,
+ #main #core .stage>.core-access:before,
+ #main #drop .stage>.start:before{
+   content:'';position:absolute;inset:-4px -3px -6px;z-index:-1;pointer-events:none;
+   border-radius:100px;background-image:url('assets/drop.webp');background-repeat:no-repeat;
+   filter:drop-shadow(0 4px 5px #0006);
+ }
+ #main #drop .stage>.nav:before{
+   background-size:282.35% 1038.46%;background-position:50% 8.61%;
+ }
+ #main #drop .stage>.access:before,
+ #main #core .stage>.core-access:before,
+ #main #drop .stage>.start:before{
+   background-size:690.65% 1038.46%;background-position:93.54% 8.61%;
+ }
+}

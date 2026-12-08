@@ -4,6 +4,9 @@
    background-size:100% 100%;background-position:center;background-repeat:no-repeat;
    background-color:transparent;border:0;box-shadow:none;
  }
+ /* The old atlas crop rules include [data-card]; match their specificity so
+    a standalone frame displays its full chrome rim at the animation's size. */
+ #main #form .cards .metal-card[data-card]{background-size:100% 100%;background-position:center;padding-bottom:clamp(40px,13vw,70px)}
  #main #drop .model{background-image:url('assets/liquid/hd/hero-still.webp')}
  #main #form .cards .metal-card[data-card=flow]{background-image:url('assets/liquid/hd/design-still.webp')}
  #main #form .cards .metal-card[data-card=fuse]{background-image:url('assets/liquid/hd/build-still.webp')}

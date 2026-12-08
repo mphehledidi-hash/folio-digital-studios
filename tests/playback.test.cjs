@@ -74,10 +74,15 @@ test('mobile formations use sharp native frames, keep their geometry and reveal 
     const before=await card.boundingBox();
     assert.ok(await img.evaluate(i=>i.naturalWidth>=520&&i.naturalHeight>=640),'Animation retains original-film resolution');
     assert.equal(await card.locator(':scope > :first-child').evaluate(el=>getComputedStyle(el).opacity),'0');
-    const first=await img.screenshot();await p.waitForTimeout(180);
-    assert.notDeepEqual(first,await img.screenshot(),'Liquid pixels change, not just the container position');
+    // Capture a fixed viewport region: the temporary image intentionally
+    // disappears when formation finishes, so locator screenshots can race it.
+    const clip={x:Math.max(0,before.x),y:Math.max(0,before.y),width:Math.min(before.width,390-Math.max(0,before.x)),height:Math.min(before.y+before.height,844)-Math.max(0,before.y)};
+    const first=await p.screenshot({clip});await p.waitForTimeout(180);
+    assert.notDeepEqual(first,await p.screenshot({clip}),'Liquid pixels change, not just the container position');
     await p.waitForFunction(sel=>document.querySelector(sel).classList.contains('folio-liquid-revealing'),selector);
     const after=await card.boundingBox();assert.ok(Math.abs(before.height-after.height)<1,'No jump to a differently sized final blob');
+    const finish=await card.evaluate(el=>{const style=getComputedStyle(el);return [style.backgroundSize,style.backgroundPosition]});
+    assert.deepEqual(finish,['100% 100%','50% 50%'],'The full final chrome rim must remain visible instead of inheriting the old atlas crop');
     const child=card.locator(':scope > :first-child');
     const duration=await child.evaluate(el=>getComputedStyle(el).animationDuration);assert.equal(duration,'1.35s');
     await p.waitForFunction(sel=>{const el=document.querySelector(sel).firstElementChild;const opacity=Number(getComputedStyle(el).opacity);return opacity>0&&opacity<1},selector);
@@ -122,6 +127,13 @@ test('mobile and tablet reduced motion exposes text without fetching animated cl
   for(const width of [320,390,800]){
     const p=await page({viewport:{width,height:844},reducedMotion:'reduce'});const requests=[];p.on('request',r=>requests.push(r.url()));
     await p.goto(base);
+    for(const selector of ['#drop .brand','#drop .nav','#drop .access','#drop .start','#core .brand','#core .core-access']){
+      const surface=await p.locator(selector).evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
+      assert.match(surface,/url\(.*\.webp/,'Headers and actions use the rendered chrome artwork');
+    }
+    for(const selector of mobileTargets){
+      assert.equal(await p.locator(selector).evaluate(el=>getComputedStyle(el).backgroundSize),'100% 100%');
+    }
     assert.equal(await p.locator('.folio-liquid-film,.folio-liquid-awaiting').count(),0);
     for(const selector of mobileTargets)assert.equal(await p.locator(selector+' > :first-child').evaluate(el=>getComputedStyle(el).opacity),'1');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
