@@ -16,3 +16,14 @@
  .folio-liquid-film{display:none!important}
  .folio-liquid-playing>:not(.folio-liquid-film){opacity:1!important}
 }
+
+/* Composite the keyed liquid directly onto the site, without a rectangular movie background. */
+@media(max-width:800px){
+ .folio-liquid-film{background:transparent!important}
+ #main #drop .model.folio-liquid-playing:not(.folio-liquid-settling),
+ #main #form .cards .metal-card.folio-liquid-playing:not(.folio-liquid-settling),
+ #main #core .core-center.folio-liquid-playing:not(.folio-liquid-settling){
+   background-image:none!important;background-color:transparent!important;box-shadow:none!important
+ }
+ .portfolio-page #folio-work .work-copy.folio-liquid-playing:not(.folio-liquid-settling)::before{visibility:hidden}
+}
