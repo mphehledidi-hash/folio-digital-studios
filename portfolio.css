@@ -119,3 +119,16 @@ html:not(.cinematic) #folio-work .work-slide+.work-slide{margin-top:48px;padding
 }
 html:not(.cinematic) #folio-work .work-bottom{display:grid}
 @media(prefers-reduced-motion:reduce){#folio-work .work-track .work-slide{transition:none;transform:none}}
+
+/* Standalone Selected Works page: independent document flow and consistent navigation. */
+.portfolio-page #folio-work .work-shell{max-width:1800px;min-height:100svh}
+.portfolio-page #folio-work .work-group{min-height:0;padding-block:40px}
+.portfolio-page #folio-work .work-nav,.portfolio-page #folio-work .work-contact{font:600 clamp(14px,1.2vw,23px)/1 var(--body)}
+.portfolio-page #folio-work .work-contact{justify-content:center;text-align:center}
+@media(max-width:800px){
+ .portfolio-page #folio-work .work-top{display:grid;grid-template-columns:1fr auto;gap:12px}
+ .portfolio-page #folio-work .work-nav{grid-column:1/-1;grid-row:2;padding:14px 12px;gap:20px;font-size:13px}
+ .portfolio-page #folio-work .work-contact{font-size:13px;padding:13px 15px}
+ .portfolio-page #folio-work .work-brand{font-size:29px}
+ .portfolio-page #folio-work .work-group{padding-block:25px}
+}
