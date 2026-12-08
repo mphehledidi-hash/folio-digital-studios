@@ -55,7 +55,9 @@
  .cinematic #folio-work{display:none}
  .cinematic #folio-work.work-active{display:block;position:absolute;inset:0;z-index:30;overflow:auto;overscroll-behavior:contain;animation:work-reveal .55s ease both}
  .cinematic.work-open .persistent-wrap{visibility:hidden}
- .cinematic #folio-work .work-shell{height:100dvh;min-height:640px;padding:clamp(22px,4vh,56px) 5.6vw;gap:clamp(12px,2.2vh,28px)}
+ .cinematic #folio-work .work-shell{height:auto;min-height:max(640px,100dvh);padding:clamp(22px,4vh,56px) 5.6vw;gap:clamp(12px,2.2vh,28px)}
+ /* Let tall previews grow the scrollable panel instead of covering its controls. */
+ .cinematic #folio-work .work-deck{flex:1 0 auto}
  .cinematic #folio-work .work-heading-row{padding-top:5px;padding-bottom:12px}
  .cinematic #folio-work .work-visual{max-width:min(100%,calc((100dvh - 240px)*1.65));justify-self:end}
 }

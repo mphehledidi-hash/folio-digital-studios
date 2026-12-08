@@ -6,7 +6,7 @@ const dialog=document.querySelector('#dialog'),content=document.querySelector('#
 const data={"Design":"We turn your brand into a distinctive digital identity through creative direction, purposeful layouts, refined typography and intuitive interfaces. Every detail is designed to build credibility, communicate your value and leave a lasting impression. Our approach brings together visual identity, information hierarchy and user experience so your website feels unmistakably yours.","Development":"We develop bespoke websites that look exceptional and work seamlessly across devices. From responsive architecture and clean code to fast loading and search-friendly foundations, we build digital experiences that are reliable, accessible and easy to navigate. We focus on a maintainable foundation that can evolve with your business.","Motion":"We bring digital experiences to life through cinematic transitions, scroll-driven storytelling and refined micro-interactions. Every movement is designed with purpose, creating a memorable experience that guides attention, strengthens your identity and keeps visitors engaged. Motion complements the content and is considered alongside usability and performance.","Process":"Discover your brand and objectives. Define the creative direction. Design and develop the experience. Refine, test and prepare it for launch.","Approach":"Folio Design Studio brings design and development together. The aim is a distinctive website built around your business rather than a generic visual identity.","About":"Folio Design Studio specialises in bespoke web design and development, creating distinctive digital experiences shaped around each brand.","Contact":"For project enquiries, tell us about your business, the website you have in mind and your goals. Our contact details will be published here once confirmed.","Start a project":"Have a new website or a redesign in mind? Prepare a short brief with your business name, objectives, preferred direction and timeline. Contact details will be published here once confirmed."};
 function show(title,body){content.replaceChildren();const h=document.createElement('h2'),p=document.createElement('p');h.textContent=title;p.textContent=body;content.append(h,p);dialog.showModal()}
 document.querySelectorAll('[data-info]').forEach(el=>el.addEventListener('click',()=>show(el.dataset.info,data[el.dataset.info])));
-document.querySelectorAll('[data-film]').forEach(el=>el.addEventListener('click',()=>{content.replaceChildren();const h=document.createElement('h2'),v=document.createElement('video');h.textContent='Folio Design Studio — Studio film';v.src=filmURL || 'assets/molt-film.mp4';v.controls=true;v.playsInline=true;v.preload='metadata';content.append(h,v);dialog.classList.add('film-dialog');dialog.showModal();v.play().catch(()=>{});}));dialog.addEventListener('close',()=>{content.querySelectorAll('video').forEach(v=>{v.pause();v.removeAttribute('src');v.load()});dialog.classList.remove('film-dialog')});
+document.querySelectorAll('[data-film]').forEach(el=>el.addEventListener('click',()=>{content.replaceChildren();const h=document.createElement('h2'),v=document.createElement('video');h.textContent='Folio Design Studio — Studio film';v.src=filmURL || 'assets/molt-film-web.mp4';v.controls=true;v.playsInline=true;v.preload='metadata';content.append(h,v);dialog.classList.add('film-dialog');dialog.showModal();v.play().catch(()=>{});}));dialog.addEventListener('close',()=>{content.querySelectorAll('video').forEach(v=>{v.pause();v.removeAttribute('src');v.load()});dialog.classList.remove('film-dialog')});
 dialog.querySelector('.close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
 
 /* Original Figma timeline, advanced by discrete desktop scroll gestures. */
@@ -29,7 +29,6 @@ const number=document.querySelector('[data-count]');number.classList.add('final-
 const roll=document.createElement('span');roll.className='roll-numbers';roll.setAttribute('aria-hidden','true');roll.innerHTML='<span class="roll08">01</span><span class="roll19">02</span><span class="roll31">03</span>';number.parentElement.append(roll);
 let cinema = false;
 let settledScene=-1,transition=null,reverseRAF=0,gestureTime=0,gestureSum=0,gestureUsed=false;
-let animations = [];
 let raf = 0;
 let active = -2;
 let lastRenderedTime = -1;
@@ -38,25 +37,19 @@ let videoFailed = false;
 let navigationRequest = 0;
 let mediaPreparation;
 let filmURL;
-const filmSource = video.getAttribute('src');
+const filmSource = video.dataset.src;
 const status = document.createElement('span');
 status.className = 'cinema-status';
 status.setAttribute('role', 'status');
 controls.prepend(status);
 const railLink = persistentStage.querySelector('.rail a');
 
-function collect() {
-  animations = viewport.getAnimations({subtree: true})
-    .filter(a => a.animationName?.startsWith('kf_'));
-  animations.forEach(a => a.pause());
-}
-
 function render() {
   if (!cinema || video.seeking) return;
   const t = Math.min(duration - .002, Math.max(0, video.currentTime));
   if (t === lastRenderedTime) return;
   lastRenderedTime = t;
-  for (const animation of animations) animation.currentTime = t * 1000;
+  viewport.style.setProperty('--film-delay', `${-t}s`);
   const next = t >= 30.54 ? 2 : t >= 17.54 && t < 26.05 ? 1 : t >= 6.14 && t < 13.1 ? 0 : -1;
   if (next !== active) {
     active = next;
@@ -109,27 +102,23 @@ function waitForMedia(event, ready) {
   });
 }
 
-function canSeek(time) {
-  for (let i = 0; i < video.seekable.length; i++) {
-    if (time >= video.seekable.start(i) && time <= video.seekable.end(i)) return true;
-  }
-  return false;
-}
-
-async function prepareSeek(time) {
-  await waitForMedia('loadedmetadata', () => video.readyState >= 1);
+// Probe once before native playback: Safari may advertise seekable ranges even
+// when a static host ignores Range. A full response is reused as a local Blob.
+async function prepareSeek() {
   if (mediaPreparation) return mediaPreparation;
-  if (canSeek(time)) return;
-  // Some static hosts ignore Range requests. Chromium then exposes [0, 0]
-  // as the seekable range and silently clamps every scene jump to the intro.
-  // A complete local Blob is seekable without requiring server byte ranges.
   mediaPreparation = (async () => {
-    const response = await fetch(filmSource);
+    const response = await fetch(filmSource, {headers: {Range: 'bytes=0-0'}});
     if (!response.ok) throw new Error('Film download failed');
-    filmURL = URL.createObjectURL(await response.blob());
-    video.src = filmURL;
+    if (response.status === 206) {
+      await response.body?.cancel();
+      video.src = filmSource;
+    } else {
+      filmURL = URL.createObjectURL(await response.blob());
+      video.src = filmURL;
+    }
+    video.preload = 'auto';
     video.load();
-    await waitForMedia('loadedmetadata', () => video.readyState >= 1);
+    await waitForMedia('loadeddata', () => video.readyState >= 2);
   })();
   return mediaPreparation;
 }
@@ -265,13 +254,13 @@ function configure(){
   cancelAnimationFrame(raf);
   if(next){
     video.muted=true;video.loop=false;video.preload='auto';
-    collect();frame();window.scrollTo(0,0);
+    frame();window.scrollTo(0,0);
     const i=sections.findIndex(s=>'#'+s.id===location.hash);
     if(location.hash==='#folio-work'){void jump(1,false);enterWork(false)}
     else if(i>=0)void jump(i,false);
     else void startTransition(0,{intro:true,writeHash:false});
   }else{
-    video.pause();animations=[];video.playbackRate=1;
+    video.pause();video.playbackRate=1;
     sections.forEach(section=>{section.inert=false;section.removeAttribute('aria-hidden')});
   }
   window.FolioPortfolio?.refresh();
@@ -425,9 +414,9 @@ configure();
 
 
 
-/* Mobile adaptation of the three complete ORIGINAL transformations.
-   The stage lives in normal page flow and replaces its finished UI temporarily.
-   The services sequence belongs to the entire group, not to the first card. */
+/* Mobile: play the original liquid compositions only when they are visible.
+   Keep first-frame posters while loading; decoded animations are released when
+   offscreen and restart on return rather than being consumed in another tab. */
 (function mobileLiquidComposition(){
   const mobile=matchMedia('(max-width:800px)');
   const specs=[
@@ -450,30 +439,38 @@ configure();
   }
   function makeStage(s){
     const stage=document.createElement('div');stage.className='folio-formation folio-formation-preparing';stage.dataset.scene=s.name;
+    stage.style.backgroundImage=`url("assets/liquid/poster-${s.name}.webp")`;
     stage.setAttribute('aria-hidden','true');
     s.target.before(stage);s.stage=stage;
     s.target.classList.add('folio-forming');
   }
-  function dispose(s){
+  function releaseImage(s){
+    ++s.generation;
     clearTimeout(s.timer);s.timer=0;
-    s.stage?.remove();s.stage=null;s.img=null;
+    if(s.img){s.img.onload=s.img.onerror=null;s.img.removeAttribute('src');s.img.remove();s.img=null}
     if(s.url)URL.revokeObjectURL(s.url);s.url=null;
   }
   function reveal(s,animate=true){
-    ++s.generation;
-    dispose(s);
-    s.target.classList.remove('folio-forming');
+    releaseImage(s);
+    s.stage?.remove();s.stage=null;
+    s.target.classList.remove('folio-forming','folio-formation-result');
     if(animate&&enabled){s.target.classList.add('folio-formation-result');s.timer=setTimeout(()=>s.target.classList.remove('folio-formation-result'),750)}
     if(s.state!=='unavailable')s.state='done';
+    schedule();
+  }
+  function suspend(s){
+    if(s.state!=='playing'&&s.state!=='decoding')return;
+    releaseImage(s);s.state='waiting';s.stage?.classList.add('folio-formation-preparing');
   }
   function playScene(s){
     if(s.state!=='waiting'||!s.blob||!s.stage)return;
     const run=++s.generation;
     s.state='decoding';
-    const img=new Image();s.img=img;img.alt='';img.decoding='sync';
+    const img=new Image();s.img=img;img.alt='';img.decoding='async';
     s.url=URL.createObjectURL(s.blob);
     img.onload=()=>{
       if(run!==s.generation||!enabled||!s.stage)return;
+      if(document.hidden||dialog.open||!viewportRect(s.stage).visible){suspend(s);return}
       clearTimeout(s.timer);
       s.stage.classList.remove('folio-formation-preparing');
       s.state='playing';
@@ -487,23 +484,19 @@ configure();
   function tick(){
     scheduled=0;
     if(!enabled||document.hidden||dialog.open)return;
+    let upcoming=false;
     for(const s of specs){
       if(s.state==='done'||s.state==='unavailable')continue;
       const q=viewportRect(s.stage||s.target);
-      if(s.state==='idle'){
-        // Prepare the composition before it arrives on screen. Never turn a visible
-        // finished card into a tiny movie after the visitor has already seen it.
-        if(q.r.bottom<=q.top){reveal(s,false);continue}
-        if(q.r.top<q.bottom+q.height*1.25){
-          s.state='waiting';makeStage(s);void preload(s);
-
-        }
+      // Warm only the next unfinished composition; distant sections do not
+      // compete with the first visible scene for bandwidth or decoding work.
+      if(s.state==='idle'&&!upcoming&&q.r.bottom>q.top&&q.r.top<q.bottom+q.height*.5){
+        s.state='waiting';makeStage(s);void preload(s);
       }
+      if(q.r.bottom>q.top)upcoming=true;
       if(!s.stage)continue;
       const v=viewportRect(s.stage);
-      // Scrolling remains native; if the visitor passes the animation, immediately
-      // reveal every corresponding card rather than hiding or blocking content.
-      if(v.r.bottom<v.top){reveal(s,false);continue}
+      if(!v.visible){suspend(s);clearTimeout(s.timer);s.timer=0;continue}
       if(s.state==='waiting'&&v.visible>=Math.min(v.r.height*.52,v.height*.45)){
         if(s.blob){clearTimeout(s.timer);s.timer=0;playScene(s)}
         else if(!s.timer)s.timer=setTimeout(()=>{if(s.state==='waiting')reveal(s,false)},6500);
@@ -515,16 +508,18 @@ configure();
     const next=mobile.matches&&!reduced.matches;
     if(next===enabled)return;
     enabled=next;
-    if(!enabled){if(scheduled)cancelAnimationFrame(scheduled);scheduled=0;for(const s of specs){reveal(s,false);s.target.classList.remove('folio-formation-result');s.state='idle'}return}
-    for(const s of specs){if(s.state==='done')s.state='idle';void preload(s)}
-    // Initial layout is prepared synchronously before the first mobile paint.
+    if(!enabled){if(scheduled)cancelAnimationFrame(scheduled);scheduled=0;for(const s of specs){reveal(s,false);s.state='idle'}return}
     tick();
+  }
+  function visibility(){
+    if(document.hidden||dialog.open){for(const s of specs){suspend(s);if(s.state==='waiting'){clearTimeout(s.timer);s.timer=0}}}
+    else schedule();
   }
   addEventListener('scroll',schedule,{passive:true});
   addEventListener('resize',schedule,{passive:true});
   window.visualViewport?.addEventListener('resize',schedule,{passive:true});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const s of specs)if(s.stage)reveal(s,false)}else schedule()});
-  dialog.addEventListener('close',schedule);
+  document.addEventListener('visibilitychange',visibility);
+  new MutationObserver(visibility).observe(dialog,{attributes:true,attributeFilter:['open']});
   mobile.addEventListener('change',setup);reduced.addEventListener('change',setup);
   setup();
 })();
