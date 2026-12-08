@@ -69,6 +69,16 @@ test('mobile formations use sharp native frames, keep their geometry and reveal 
   const p=await page({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
   const requests=[];p.on('request',r=>requests.push(r.url()));await p.goto(base);
   for(const selector of mobileTargets){
+    // Each clip has a fresh page so an earlier scroll cannot finish the next one.
+    await p.goto(base);
+    await p.evaluate(sel=>{
+      const el=document.querySelector(sel);window.liquidSamples=[];
+      const sample=()=>{
+        const film=el.querySelector('.folio-liquid-film'),surface=el.querySelector('.folio-liquid-surface'),copy=getComputedStyle(el.firstElementChild);
+        window.liquidSamples.push({film:film?Number(getComputedStyle(film).opacity):null,surface:surface?Number(getComputedStyle(surface).opacity):null,text:Number(copy.opacity),duration:copy.animationDuration});
+        if(window.liquidSamples.length<240)requestAnimationFrame(sample);
+      };requestAnimationFrame(sample);
+    },selector);
     await mobileClip(p,selector);
     const card=p.locator(selector),img=card.locator('.folio-liquid-film');
     const before=await card.boundingBox();
@@ -79,14 +89,13 @@ test('mobile formations use sharp native frames, keep their geometry and reveal 
     const clip={x:Math.max(0,before.x),y:Math.max(0,before.y),width:Math.min(before.width,390-Math.max(0,before.x)),height:Math.min(before.y+before.height,844)-Math.max(0,before.y)};
     const first=await p.screenshot({clip});await p.waitForTimeout(180);
     assert.notDeepEqual(first,await p.screenshot({clip}),'Liquid pixels change, not just the container position');
-    await p.waitForFunction(sel=>document.querySelector(sel).classList.contains('folio-liquid-revealing'),selector);
+    await p.waitForFunction(sel=>{const el=document.querySelector(sel);return !el.classList.contains('folio-liquid-playing')&&!el.classList.contains('folio-liquid-awaiting')&&Number(getComputedStyle(el.firstElementChild).opacity)===1},selector);
     const after=await card.boundingBox();assert.ok(Math.abs(before.height-after.height)<1,'No jump to a differently sized final blob');
     const finish=await card.evaluate(el=>{const style=getComputedStyle(el);return [style.backgroundSize,style.backgroundPosition]});
     assert.deepEqual(finish,['100% 100%','50% 50%'],'The full final chrome rim must remain visible instead of inheriting the old atlas crop');
-    const child=card.locator(':scope > :first-child');
-    const duration=await child.evaluate(el=>getComputedStyle(el).animationDuration);assert.equal(duration,'1.35s');
-    await p.waitForFunction(sel=>{const el=document.querySelector(sel).firstElementChild;const opacity=Number(getComputedStyle(el).opacity);return opacity>0&&opacity<1},selector);
-    await p.waitForFunction(sel=>Number(getComputedStyle(document.querySelector(sel).firstElementChild).opacity)===1,selector);
+    const samples=await p.evaluate(()=>window.liquidSamples);
+    assert.ok(samples.some(s=>s.film>.1&&s.film<.9&&s.surface>.1&&s.surface<.9),'Liquid and finished chrome overlap gradually');
+    assert.ok(samples.some(s=>s.text>0&&s.text<1&&s.duration==='0.55s'),'Copy fades in while the material settles');
   }
   assert.equal(requests.some(u=>u.endsWith('.mp4')||u.endsWith('.png')),false,'Mobile avoids the desktop film and heavy PNGs');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -96,9 +105,45 @@ test('mobile formations use sharp native frames, keep their geometry and reveal 
   }
 });
 
+
+test('service chrome is concealed before startup and begins with only its leading edge visible',async()=>{
+  const p=await page({viewport:{width:390,height:844}});
+  let release;const held=new Promise(resolve=>{release=resolve});
+  await p.route('**/liquid-mobile.js*',async r=>{await held;await r.continue()});
+  await p.goto(base,{waitUntil:'commit'});
+  await p.waitForFunction(()=>document.querySelector('#form .metal-card')&&document.styleSheets.length>=5);
+  const card=p.locator('#form [data-card="flow"]');
+  assert.equal(await card.evaluate(el=>getComputedStyle(el).backgroundImage),'none','No finished chrome flashes while the controller loads');
+  assert.equal(await card.locator('h3').evaluate(el=>getComputedStyle(el).opacity),'0');
+  release();await p.waitForLoadState('domcontentloaded');
+  await card.evaluate(el=>scrollTo({top:el.getBoundingClientRect().top+scrollY-innerHeight-10,behavior:'instant'}));
+  await p.waitForTimeout(200);
+  assert.equal(await card.locator('.folio-liquid-film').count(),0,'Does not play while fully outside the viewport');
+  assert.equal(await card.evaluate(el=>getComputedStyle(el).backgroundImage),'none');
+  await card.evaluate(el=>scrollTo({top:el.getBoundingClientRect().top+scrollY-innerHeight+45,behavior:'instant'}));
+  await p.waitForFunction(()=>document.querySelector('#form [data-card="flow"]').classList.contains('folio-liquid-playing'));
+  const box=await card.boundingBox();assert.ok(box.y>780,'Starts near the viewport edge instead of waiting for the full card');
+  await card.evaluate(el=>scrollTo({top:el.getBoundingClientRect().top+scrollY-100,behavior:'instant'}));
+  await p.waitForFunction(()=>{const card=document.querySelector('#form [data-card="flow"]');return !card.classList.contains('folio-liquid-playing')&&getComputedStyle(card.querySelector('p')).opacity==='1'},null,{timeout:2400});
+  assert.match(await card.evaluate(el=>getComputedStyle(el).backgroundImage),/design-still.webp/);
+});
+
+test('late animation startup keeps the readable fallback visible',async()=>{
+  const p=await page({viewport:{width:390,height:844}});await p.clock.install();
+  let release;const held=new Promise(resolve=>{release=resolve});
+  await p.route('**/liquid-mobile.js*',async r=>{await held;await r.continue()});
+  await p.goto(base,{waitUntil:'commit'});
+  await p.waitForFunction(()=>document.querySelector('#form .metal-card')&&document.documentElement.classList.contains('liquid-entry'));
+  await p.clock.fastForward(4100);release();await p.waitForLoadState('domcontentloaded');
+  const card=p.locator('#form [data-card="flow"]');await card.scrollIntoViewIfNeeded();
+  assert.equal(await card.locator('h3').evaluate(el=>getComputedStyle(el).opacity),'1');
+  assert.match(await card.evaluate(el=>getComputedStyle(el).backgroundImage),/design-still.webp/);
+  assert.equal(await p.locator('.folio-liquid-film,.folio-liquid-awaiting').count(),0,'Content already exposed by the fallback must not disappear when a delayed script arrives');
+});
+
 test('mobile interruptions restart cached liquid and failed assets expose readable content',async()=>{
   const p=await page({viewport:{width:390,height:844}});let loads=0;
-  p.on('request',r=>{if(r.url().endsWith('/hd/hero.webp'))loads++});
+  p.on('request',r=>{if(new URL(r.url()).pathname.endsWith('/hd/hero.webp'))loads++});
   await p.goto(base);await mobileClip(p,mobileTargets[0]);
   const first=await p.locator('#drop .folio-liquid-film').getAttribute('src');
   await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))});
@@ -109,7 +154,7 @@ test('mobile interruptions restart cached liquid and failed assets expose readab
   assert.equal(loads,1);
   await p.close();
   const failed=await page({viewport:{width:390,height:844}});
-  await failed.route('**/hd/hero.webp',r=>r.abort());await failed.goto(base);
+  await failed.route('**/hd/hero.webp*',r=>r.abort());await failed.goto(base);
   await failed.locator(mobileTargets[0]).scrollIntoViewIfNeeded();
   await failed.waitForFunction(()=>!document.querySelector('#drop .model').classList.contains('folio-liquid-awaiting'));
   assert.equal(await failed.locator('.model-title').evaluate(el=>getComputedStyle(el).opacity),'1');
@@ -137,7 +182,7 @@ test('mobile and tablet reduced motion exposes text without fetching animated cl
     assert.equal(await p.locator('.folio-liquid-film,.folio-liquid-awaiting').count(),0);
     for(const selector of mobileTargets)assert.equal(await p.locator(selector+' > :first-child').evaluate(el=>getComputedStyle(el).opacity),'1');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-    assert.equal(requests.some(u=>/\/hd\/(hero|design|build|motion|core)\.webp$/.test(u)||u.endsWith('.mp4')),false);
+    assert.equal(requests.some(u=>/\/hd\/(hero|design|build|motion|core)\.webp(?:\?|$)/.test(u)||u.endsWith('.mp4')),false);
     await p.goto(base+'/portfolio.html');
     assert.equal(await p.locator('.portfolio-liquid-flow').count(),0);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -153,7 +198,7 @@ test('portfolio chrome pools across the surface before text appears and navigati
     const animations=el.getAnimations({subtree:true});animations.forEach(a=>{a.pause();a.currentTime=0});
     const surface=animations.find(a=>a.animationName==='portfolio-surface-spread');
     const matrix=()=>{const m=new DOMMatrix(getComputedStyle(el,'::before').transform);return [m.a,m.d]};
-    const initial=matrix();surface.currentTime=700;const middle=matrix();surface.currentTime=2100;const final=matrix();
+    const initial=matrix();surface.currentTime=350;const middle=matrix();surface.currentTime=1050;const final=matrix();
     const opacity=getComputedStyle(el.querySelector('.work-name')).opacity;
     animations.forEach(a=>{a.currentTime=0;a.play()});return {initial,middle,final,opacity};
   });

@@ -4,9 +4,9 @@ Static HTML, CSS and JavaScript for the Folio studio and its separate `portfolio
 
 ## Motion
 
-Mobile uses native-resolution crops of the original film: 800×720 for the studio, 520–544×664 for services, and 640×640 for the closing scene. Each transparent animated WebP finishes on the same geometry and resolution as its still background. Background removal is performed during asset generation, rather than running pixel-by-pixel on the phone. Only approaching clips are loaded and only one plays at a time; interrupted clips restart from the cached download.
+Mobile uses native-resolution crops of the original film: 800×720 for the studio, 520–544×664 for services, and 640×640 for the closing scene. Each transparent animated WebP finishes on the same geometry and resolution as its still background. Background removal is performed during asset generation, rather than running pixel-by-pixel on the phone. Approaching clips preload one viewport ahead and start with the first 8% (at most 40 px) visible. Up to two clips can play together as the next card enters; interrupted clips restart from the cached download.
 
-After formation, the text fades in over 1.35 seconds with a 140 ms stagger. The four process droplets use actual rendered chrome. On the portfolio page, the chrome starts as a small flattened pool, spreads across the surface, then reveals the text. Layout height remains stable throughout. Reduced-motion preferences show the finished content immediately, and failed media requests restore readable content.
+Finished cards stay hidden from the first enhanced paint until they form. Formation takes 1.4–1.82 seconds, retaining every original frame. The last 420 ms overlap the matching chrome still, while text fades in over 550 ms with a 35 ms stagger. The four process droplets use actual rendered chrome. On the portfolio page, the chrome starts as a small flattened pool, spreads across the surface, then reveals the text. Layout height remains stable throughout. Reduced-motion preferences show the finished content immediately, and failed media requests restore readable content.
 
 Desktop retains the original scroll-driven scenes and live HTML overlays. A shared CSS timeline delay keeps the text synchronized after seeking. The 1080p delivery film uses one-second keyframes and is approximately 7.5 MB; the original 17.9 MB film is retained. Video hosts that ignore byte ranges use a complete local Blob. The original PNG backgrounds are retained, while the site uses lighter WebP copies.
 
@@ -29,4 +29,4 @@ Regenerate mobile delivery assets with FFmpeg, Python, Pillow, NumPy and SciPy i
 python scripts/build-mobile-hd.py
 ```
 
-The script writes transparent clips, matching final frames, the process droplet and a duration/dimension manifest into `assets/liquid/hd/`. Crop coordinates and timing are derived from the original `assets/molt-film.mp4`.
+The script writes transparent clips, matching final frames, the process droplet and a duration/dimension manifest into `assets/liquid/hd/`. Crop coordinates are derived from the original `assets/molt-film.mp4`; frames play at 20 ms each. `python scripts/build-mobile-hd.py --retime` updates timing without re-encoding the artwork.

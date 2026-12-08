@@ -2,7 +2,7 @@
 Requires FFmpeg, Pillow, NumPy and SciPy. No per-frame pixel processing on phones.
 """
 from pathlib import Path
-import json, subprocess
+import json, subprocess, sys
 import numpy as np
 from scipy import ndimage
 from scipy.spatial import ConvexHull
@@ -46,13 +46,33 @@ def key(rgb):
  alpha=(alpha*np.minimum(1,feather/3)).astype(np.uint8)
  return Image.fromarray(np.dstack([rgb,alpha]))
 
+def retime_existing():
+ # Update only WebP timing bytes: keep every compressed frame and chrome detail.
+ manifest=json.loads((OUT/'manifest.json').read_text())
+ for name, spec in manifest.items():
+  path=OUT/(name+'.webp');data=bytearray(path.read_bytes())
+  assert data[:4]==b'RIFF' and data[8:12]==b'WEBP'
+  offset=12;frames=0
+  while offset<len(data):
+   size=int.from_bytes(data[offset+4:offset+8],'little')
+   if data[offset:offset+4]==b'ANMF':
+    data[offset+20:offset+23]=(20).to_bytes(3,'little');frames+=1
+   offset+=8+size+(size%2)
+  assert frames==spec['frames'], (name,frames,spec['frames'])
+  path.write_bytes(data);spec['ms']=frames*20
+ (OUT/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+
+if '--retime' in sys.argv:
+ retime_existing()
+ sys.exit(0)
+
 manifest={}
 for name,(w,h,x,y,start,end,speed) in SPECS.items():
  # Limit at the source before speeding up, so unrelated frames never enter a clip.
  command=['ffmpeg','-v','error','-i',str(ROOT/'assets/molt-film.mp4'),'-vf',f'trim=start={start}:end={end},setpts=(PTS-STARTPTS)/{speed},crop={w}:{h}:{x}:{y},fps=24','-an','-f','rawvideo','-pix_fmt','rgb24','-']
  raw=subprocess.check_output(command)
  frames=[key(frame) for frame in np.frombuffer(raw,dtype=np.uint8).reshape(-1,h,w,3)]
- durations=[round((i+1)*1000/24)-round(i*1000/24) for i in range(len(frames))]
+ durations=[20]*len(frames)
  frames[0].save(OUT/(name+'.webp'),save_all=True,append_images=frames[1:],duration=durations,loop=1,quality=86,method=4,allow_mixed=True,minimize_size=True)
  frames[-1].save(OUT/(name+'-still.webp'),quality=90,method=6)
  manifest[name]={'width':w,'height':h,'frames':len(frames),'ms':sum(durations)}
