@@ -310,9 +310,9 @@ document.querySelectorAll('a[href^="#"]').forEach(link=>link.addEventListener('c
 addEventListener('popstate',()=>{if(location.hash==='#folio-work'){go(location.hash);return}if(cinema){leaveWork();const i=sections.findIndex(s=>'#'+s.id===location.hash);void jump(Math.max(0,i),false)}else go(location.hash||'#drop')});
 /* Ignore a trackpad's momentum tail, even if the next scene finishes during it. */
 addEventListener('wheel',event=>{
-  if(!cinema||dialog.open||event.ctrlKey)return;
+  if(!cinema||dialog.open||event.ctrlKey||event.defaultPrevented)return;
   if(Math.abs(event.deltaX)>Math.abs(event.deltaY))return;
-  if(window.FolioPortfolio?.canScroll(Math.sign(event.deltaY)))return;
+  if(window.FolioPortfolio?.canScroll(Math.sign(event.deltaY))){gestureTime=performance.now();gestureUsed=true;gestureSum=0;return;}
   if(event.cancelable)event.preventDefault();
   const now=performance.now(),delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1);
   if(now-gestureTime>230){gestureSum=0;gestureUsed=false}
