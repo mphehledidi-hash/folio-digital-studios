@@ -273,3 +273,30 @@
   #drop .brand .brand-sub{font-size:11px}
   #drop .access{font-size:13px;gap:5px;padding-inline:10px}
 }
+
+/* One shared portfolio entry point; no fourth scene in the cinematic timeline. */
+#drop .model-title small,#drop .beads span{color:var(--accent)}
+#drop .model-title small{text-shadow:0 1px 2px #1a2609b3}
+#drop .beads span{font-weight:600}
+.folio-portfolio-cta{position:fixed;right:clamp(19px,3.8vw,74px);bottom:clamp(55px,7.5vh,82px);z-index:21;display:flex;align-items:center;justify-content:center;gap:11px;min-height:48px;padding:14px 23px;border-radius:100px;background:var(--accent);color:#11140a;border:1px solid #e4ff9a;font:600 clamp(13px,1.03vw,18px)/1 var(--body);white-space:nowrap;box-shadow:0 0 14px #c8ff3a55;isolation:isolate;transition:transform .25s ease}
+.folio-portfolio-cta:before{content:'';position:absolute;inset:-4px;border:1px solid #c8ff3a9c;border-radius:inherit;box-shadow:0 0 18px 4px #c8ff3a78;pointer-events:none;animation:folio-portfolio-pulse 2.8s ease-in-out infinite;z-index:-1}
+.folio-portfolio-cta:hover{transform:translateY(-2px);box-shadow:0 0 24px #c8ff3a99}
+.folio-portfolio-cta .arrow{width:14px;height:14px}
+@keyframes folio-portfolio-pulse{0%,100%{opacity:.25;transform:scale(1)}50%{opacity:.85;transform:scale(1.055)}}
+body:has(dialog[open]) .folio-portfolio-cta{visibility:hidden}
+@media(min-width:801px){
+ #drop .nav{width:663px;height:79px;justify-content:center;align-items:center;gap:32px;font:600 23px/1 var(--body)}
+ #drop .nav>*{font:inherit}
+ #drop .access{width:230px;height:79px;justify-content:center;align-items:center;font:600 23px/1 var(--body);gap:12px;text-align:center}
+ #core .core-nav{width:490px;justify-content:center;gap:18px;font:600 23px/1 var(--body);padding:14px 13px}
+ #core .core-nav>*{font:inherit}
+}
+@media(max-width:800px){
+ #drop .nav{font:600 clamp(11px,3.3vw,15px)/1 var(--body)}
+ #drop .nav>*{font:inherit;letter-spacing:-.04em}
+ #drop .access{font:600 clamp(11px,3.3vw,15px)/1 var(--body);justify-content:center;align-items:center;text-align:center;min-width:104px;min-height:40px;gap:7px}
+ #core .core-nav,#core .core-nav>*{font:600 clamp(11px,3.3vw,15px)/1 var(--body)}
+ .folio-portfolio-cta{right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));min-height:44px;padding:13px 16px;font-size:13px}
+ body:not(.portfolio-page){padding-bottom:76px}
+}
+@media(prefers-reduced-motion:reduce){.folio-portfolio-cta:before{animation:none;opacity:.6}.folio-portfolio-cta{transition:none}}
