@@ -92,34 +92,45 @@
 /* Keep the closing section's mobile header minimal; desktop navigation is unchanged. */
 @media(max-width:800px){#main #core .stage>.core-nav{display:none}}
 
-/* Restore the original rounded, liquid-chrome visual character on mobile.
-   The content-sized grid is retained; no desktop-image crops behind text. */
+/* Actual original MÖLT chrome artwork, mapped to the complete content box.
+   Both background axes scale with the box so tall mobile copy cannot crop the rim. */
 @media(max-width:800px){
- :root{
-   --folio-polished-face:
-     radial-gradient(ellipse at 22% 5%,#ffffff 0%,#ffffffb8 14%,transparent 49%),
-     radial-gradient(ellipse at 91% 46%,#ffffffa8 0%,transparent 40%),
-     linear-gradient(151deg,#b4bac2 0%,#f9fbfd 20%,#d9dee4 36%,#a7afb9 53%,#e4e8ec 70%,#f8fafc 85%,#aeb6bd 100%);
-   --folio-polished-rim:
-     radial-gradient(ellipse at 88% 85%,#c8ff3a 0%,#98b83b 3%,transparent 24%),
-     linear-gradient(155deg,#20242a 0%,#ffffff 7%,#8c949f 15%,#f8fafc 25%,#4c535d 37%,#15181e 49%,#d6dde4 61%,#ffffff 70%,#626a75 79%,#0e1116 90%,#a1a8b1 96%,#eef2f5 100%);
- }
  #main #drop .model,#main #form .cards .metal-card{
-   border:clamp(7px,2.1vw,12px) solid transparent;
-   border-radius:clamp(42px,14vw,74px) clamp(48px,16vw,82px) clamp(43px,14.5vw,76px) clamp(49px,16vw,82px) / clamp(44px,14vw,74px);
-   background:var(--folio-polished-face) padding-box,var(--folio-polished-rim) border-box;
-   padding:clamp(24px,7.2vw,43px);
-   box-shadow:inset 0 2px 3px #fff, inset 0 0 12px #ffffff9c, inset 0 -6px 13px #333a4438,0 3px 2px #080a0c,0 14px 28px #0008;
+   border:0;
+   border-radius:clamp(42px,14vw,74px);
+   padding:clamp(27px,9vw,50px);
+   background-color:transparent;
+   background-repeat:no-repeat;
+   background-origin:border-box;
+   background-clip:border-box;
+   box-shadow:none;
+   min-height:0;
+   aspect-ratio:auto;
+   overflow:visible;
  }
+ /* Original clean artwork bounds on a 960 x 540 reference grid:
+    hero: x510 y125 w400 h360; service tiles: x60/353/640 y140. */
+ #main #drop .model{
+   background-image:url('assets/drop.png');
+   background-size:240% 150%;
+   background-position:91.0714% 69.4444%;
+   padding-block:clamp(30px,10vw,55px);
+ }
+ #main #form .cards .metal-card{
+   background-image:url('assets/form.png');
+   padding-block:clamp(32px,10.5vw,56px);
+ }
+ #main #form .cards .metal-card[data-card=flow]{background-size:352.9412% 162.1622%;background-position:8.7209% 67.6329%}
+ #main #form .cards .metal-card[data-card=fuse]{background-size:363.6364% 162.1622%;background-position:50.7184% 67.6329%}
+ #main #form .cards .metal-card[data-card=forge]{background-size:369.2308% 162.1622%;background-position:91.4286% 67.6329%}
  #main #drop .model-title small{color:#254500}
  #main #drop .stage>.access,#main #core .stage>.core-access,#main #drop .start{
    border:2px solid transparent;border-radius:100px;
-   background:linear-gradient(180deg,#fff 0%,#edf1f4 13%,#a4adb8 34%,#e8ecf0 48%,#f4f6f8 62%,#a0a9b3 88%,#d5dce3 100%) padding-box,var(--folio-polished-rim) border-box;
-   box-shadow:inset 0 2px 3px #fff, inset 0 -3px 4px #33394166,0 4px 10px #0008;
+   background:linear-gradient(180deg,#fff 0%,#edf1f4 13%,#a4adb8 34%,#e8ecf0 48%,#f4f6f8 62%,#a0a9b3 88%,#d5dce3 100%) padding-box,linear-gradient(155deg,#fff,#252a30 40%,#f1f4f6 62%,#111418 88%,#a8c934) border-box;
+   box-shadow:inset 0 2px 3px #fff,inset 0 -3px 4px #33394166,0 4px 10px #0008;
  }
- #main #drop .stage>.nav{border-radius:100px}
  #main #core .core-center{border-radius:50%;filter:drop-shadow(0 10px 16px #0005)}
 }
 @media(max-width:360px){
- #main #drop .model,#main #form .cards .metal-card{padding:21px;border-width:7px;border-radius:40px 46px 40px 46px / 43px}
+ #main #drop .model,#main #form .cards .metal-card{padding-inline:26px;padding-block:29px;border-radius:40px}
 }
