@@ -93,11 +93,9 @@ test('mobile formations use sharp native frames, keep their geometry and reveal 
     const card=p.locator(selector),img=card.locator('.folio-liquid-film');
     const before=await card.boundingBox();
     assert.ok(await img.evaluate(i=>(i.videoWidth||i.naturalWidth)>=520&&(i.videoHeight||i.naturalHeight)>=640),'Animation retains original-film resolution');
-    if(selector!==mobileTargets[4]){
-      const quality=await img.evaluate(v=>({width:v.videoWidth,height:v.videoHeight,duration:v.duration}));
-      assert.equal(quality.width,800,'Hero and services share an 800 px delivery width');
-      assert.ok(quality.height>=720&&Math.abs(quality.duration-1.4)<.02,'Service playback matches the hero duration and resolution');
-    }
+    const quality=await img.evaluate(v=>({width:v.videoWidth,height:v.videoHeight,duration:v.duration}));
+    assert.equal(quality.width,800,'Every mobile blob shares an 800 px delivery width');
+    assert.ok(quality.height>=720&&Math.abs(quality.duration-1.4)<.02,'Every blob matches the hero duration and resolution');
     assert.equal(await card.locator(':scope > :first-child').evaluate(el=>getComputedStyle(el).opacity),'0');
     // Keep the original DOM node and source so a timed image swap cannot pass.
     const original=await img.elementHandle(),src=await img.getAttribute('src');
@@ -113,7 +111,7 @@ test('mobile formations use sharp native frames, keep their geometry and reveal 
     assert.equal(await original.evaluate(el=>el.isConnected&&el===el.parentElement.querySelector('.folio-liquid-film')),true,'The original liquid becomes the permanent card surface');
     assert.equal(await img.getAttribute('src'),src,'The image source is never exchanged for a still');
     assert.equal(await card.locator('.folio-liquid-surface').count(),0,'No second material layer');
-    if(selector!==mobileTargets[4])assert.ok(samples.filter(s=>s.film!==null&&s.ended===false).every(s=>s.text===0),'Hero and service copy must never precede the completed blob');
+    assert.ok(samples.filter(s=>s.film!==null&&s.ended===false).every(s=>s.text===0),'Copy must never precede the completed blob');
     const copyTween=await p.evaluate(()=>window.liquidCopyTween);
     assert.ok(copyTween&&copyTween.opacity>0&&copyTween.opacity<1&&copyTween.duration===550,'Copy has a genuine intermediate fade on the same forming surface: '+selector+' '+JSON.stringify(copyTween));
     await p.waitForLoadState('networkidle');
@@ -158,6 +156,21 @@ test('mobile service copy waits for the blob even when playback pauses',async()=
   assert.equal(await original.evaluate(v=>v.isConnected&&v.ended),true,'The finished blob stays as the original card surface');
 });
 
+test('mobile closing copy waits for the blob even when playback pauses',async()=>{
+  const p=await page({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  await p.goto(base,{waitUntil:'domcontentloaded'});await mobileClip(p,mobileTargets[4]);
+  const media=p.locator('#core .core-center video.folio-liquid-film'),original=await media.elementHandle();
+  await media.evaluate(v=>v.pause());
+  await p.waitForTimeout(1700);
+  assert.equal(await media.evaluate(v=>v.ended),false);
+  const copy=await p.locator('#core .core-center').evaluate(el=>[...el.children].filter(c=>!c.classList.contains('folio-liquid-film')).map(c=>({opacity:getComputedStyle(c).opacity,visibility:getComputedStyle(c).visibility})));
+  assert.ok(copy.every(c=>c.opacity==='0'&&c.visibility==='hidden'),'Every closing text block stays hidden while the liquid is unfinished, regardless of elapsed time');
+  await media.evaluate(v=>v.play());
+  await p.waitForFunction(()=>document.querySelector('#core .core-center video.folio-liquid-film').ended);
+  await p.waitForFunction(()=>getComputedStyle(document.querySelector('#core .core-center strong')).opacity==='1');
+  assert.equal(await original.evaluate(v=>v.isConnected&&v.ended),true,'The finished blob stays as the original card surface');
+});
+
 test('service chrome is concealed before startup and begins with only its leading edge visible',async()=>{
   const p=await page({viewport:{width:390,height:844}});
   let release;const held=new Promise(resolve=>{release=resolve});
@@ -166,6 +179,7 @@ test('service chrome is concealed before startup and begins with only its leadin
   await p.waitForFunction(()=>document.querySelector('#form .metal-card')&&document.styleSheets.length>=5);
   const card=p.locator('#form [data-card="flow"]');
   assert.equal(await p.locator('#drop .model-title').evaluate(el=>getComputedStyle(el).visibility),'hidden','Hero text is hidden before the animation controller starts');
+  assert.equal(await p.locator('#core .core-center strong').evaluate(el=>getComputedStyle(el).visibility),'hidden','Closing copy is concealed before controller startup');
   assert.equal(await card.evaluate(el=>getComputedStyle(el).backgroundImage),'none','No finished chrome flashes while the controller loads');
   assert.equal(await card.locator('h3').evaluate(el=>getComputedStyle(el).opacity),'0');
   assert.equal(await card.locator('h3').evaluate(el=>getComputedStyle(el).visibility),'hidden','Service copy is concealed before controller startup');
