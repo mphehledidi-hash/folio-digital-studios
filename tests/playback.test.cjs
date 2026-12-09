@@ -28,7 +28,7 @@ before(async () => {
     } catch { res.writeHead(404); res.end(); }
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
-  base = `http://127.0.0.1:${server.address().port}`;
+  base = process.env.PLAYWRIGHT_BASE_URL || `http://127.0.0.1:${server.address().port}`;
 });
 // Give each scenario a fresh native media process, especially for WebKit's
 // GStreamer backend; a failed decoder must not poison subsequent checks.
@@ -41,7 +41,7 @@ async function page(options = {}) {
   const p = await browser.newPage({viewport:{width:1440,height:810}, ...options});
   p.setDefaultTimeout(15000);
   p.on('pageerror', e => errors.push(e.message));
-  await p.route('https://**', r => r.abort());
+  await p.route('https://**', r => new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
   return p;
 }
 async function settled(p,time) {
@@ -74,8 +74,8 @@ test('mobile formations use sharp native frames, keep their geometry and reveal 
     await p.evaluate(sel=>{
       const el=document.querySelector(sel);window.liquidSamples=[];
       const sample=()=>{
-        const film=el.querySelector('.folio-liquid-film'),surface=el.querySelector('.folio-liquid-surface'),copy=getComputedStyle(el.firstElementChild);
-        window.liquidSamples.push({film:film?Number(getComputedStyle(film).opacity):null,surface:surface?Number(getComputedStyle(surface).opacity):null,text:Number(copy.opacity),duration:copy.animationDuration});
+        const film=el.querySelector('.folio-liquid-film'),copy=getComputedStyle(el.firstElementChild);
+        window.liquidSamples.push({film:film?Number(getComputedStyle(film).opacity):null,background:getComputedStyle(el).backgroundImage,text:Number(copy.opacity),duration:copy.animationDuration});
         if(window.liquidSamples.length<240)requestAnimationFrame(sample);
       };requestAnimationFrame(sample);
     },selector);
@@ -84,8 +84,8 @@ test('mobile formations use sharp native frames, keep their geometry and reveal 
     const before=await card.boundingBox();
     assert.ok(await img.evaluate(i=>i.naturalWidth>=520&&i.naturalHeight>=640),'Animation retains original-film resolution');
     assert.equal(await card.locator(':scope > :first-child').evaluate(el=>getComputedStyle(el).opacity),'0');
-    // Capture a fixed viewport region: the temporary image intentionally
-    // disappears when formation finishes, so locator screenshots can race it.
+    // Keep the original DOM node and source so a timed image swap cannot pass.
+    const original=await img.elementHandle(),src=await img.getAttribute('src');
     const clip={x:Math.max(0,before.x),y:Math.max(0,before.y),width:Math.min(before.width,390-Math.max(0,before.x)),height:Math.min(before.y+before.height,844)-Math.max(0,before.y)};
     const first=await p.screenshot({clip});await p.waitForTimeout(180);
     assert.notDeepEqual(first,await p.screenshot({clip}),'Liquid pixels change, not just the container position');
@@ -94,7 +94,10 @@ test('mobile formations use sharp native frames, keep their geometry and reveal 
     const finish=await card.evaluate(el=>{const style=getComputedStyle(el);return [style.backgroundSize,style.backgroundPosition]});
     assert.deepEqual(finish,['100% 100%','50% 50%'],'The full final chrome rim must remain visible instead of inheriting the old atlas crop');
     const samples=await p.evaluate(()=>window.liquidSamples);
-    assert.ok(samples.some(s=>s.film>.1&&s.film<.9&&s.surface>.1&&s.surface<.9),'Liquid and finished chrome overlap gradually');
+    assert.ok(samples.filter(s=>s.film!==null).every(s=>s.film===1&&s.background==='none'),'The forming material never fades out or exposes a separate background');
+    assert.equal(await original.evaluate(el=>el.isConnected&&el===el.parentElement.querySelector('.folio-liquid-film')),true,'The original liquid becomes the permanent card surface');
+    assert.equal(await img.getAttribute('src'),src,'The image source is never exchanged for a still');
+    assert.equal(await card.locator('.folio-liquid-surface').count(),0,'No second material layer');
     assert.ok(samples.some(s=>s.text>0&&s.text<1&&s.duration==='0.55s'),'Copy fades in while the material settles');
   }
   assert.equal(requests.some(u=>u.endsWith('.mp4')||u.endsWith('.png')),false,'Mobile avoids the desktop film and heavy PNGs');
@@ -125,7 +128,8 @@ test('service chrome is concealed before startup and begins with only its leadin
   const box=await card.boundingBox();assert.ok(box.y>780,'Starts near the viewport edge instead of waiting for the full card');
   await card.evaluate(el=>scrollTo({top:el.getBoundingClientRect().top+scrollY-100,behavior:'instant'}));
   await p.waitForFunction(()=>{const card=document.querySelector('#form [data-card="flow"]');return !card.classList.contains('folio-liquid-playing')&&getComputedStyle(card.querySelector('p')).opacity==='1'},null,{timeout:2400});
-  assert.match(await card.evaluate(el=>getComputedStyle(el).backgroundImage),/design-still.webp/);
+  assert.equal(await card.evaluate(el=>getComputedStyle(el).backgroundImage),'none');
+  assert.equal(await card.locator('.folio-liquid-film').count(),1,'The formation itself remains as the chrome card');
 });
 
 test('late animation startup keeps the readable fallback visible',async()=>{

@@ -63,7 +63,7 @@
    core:{width:640,height:640,ms:1740}
  };
  const targets=[...document.querySelectorAll('#main #drop .model,#main #form .metal-card,#main #core .core-center')];
- const assets=new Map(),played=new WeakSet(),pending=new Map(),reveals=new Map(),active=new Map();
+ const assets=new Map(),played=new WeakSet(),pending=new Map(),reveals=new Map(),active=new Map(),completed=new Map();
  let preloadObserver=null,entryObserver=null,scanRAF=0,enabled=false;
  const dialog=document.querySelector('dialog');
  function key(el){
@@ -73,7 +73,7 @@
  }
  function asset(name){
    if(!assets.has(name)){
-     // Warm the matching final frame too, while it is intentionally not painted.
+     // Warm the static fallback for failed media or reduced-motion preferences.
      const still=new Image();still.decoding='async';still.src='assets/liquid/hd/'+name+'-still.webp';
      const promise=fetch('assets/liquid/hd/'+name+'.webp?v=flow-17',{cache:'force-cache'}).then(r=>{
        if(!r.ok||!(r.headers.get('content-type')||'').startsWith('image/'))throw new Error('Liquid unavailable');
@@ -97,46 +97,55 @@
    clearReveal(el);el.classList.add('folio-liquid-revealing');
    reveals.set(el,setTimeout(()=>{el.classList.remove('folio-liquid-revealing');reveals.delete(el)},760));
  }
- function release(a){
-   clearTimeout(a.decodeTimer);clearTimeout(a.blendTimer);clearTimeout(a.endTimer);
-   a.img.onload=a.img.onerror=null;a.img.removeAttribute('src');a.img.remove();a.surface.remove();URL.revokeObjectURL(a.url);
+ function release(a,keepSurface=false){
+   clearTimeout(a.decodeTimer);clearTimeout(a.revealTimer);clearTimeout(a.endTimer);
+   a.img.onload=a.img.onerror=null;
+   if(keepSurface)completed.set(a.el,a);
+   else{a.img.removeAttribute('src');a.img.remove();URL.revokeObjectURL(a.url);completed.delete(a.el)}
    active.delete(a.el);
  }
  function settle(el){
    const a=active.get(el);if(a)release(a);
    clearPending(el);played.add(el);
-   el.classList.remove('folio-liquid-awaiting','folio-liquid-playing','folio-liquid-blending');
-   // Any short text fade already in progress continues over the identical still.
+   el.classList.remove('folio-liquid-awaiting','folio-liquid-playing','folio-liquid-copy-ready');
    schedule();
  }
  function suspend(a){
    release(a);clearPending(a.el);clearReveal(a.el);
-   a.el.classList.remove('folio-liquid-playing','folio-liquid-blending');
+   a.el.classList.remove('folio-liquid-playing','folio-liquid-copy-ready');
    a.el.classList.add('folio-liquid-awaiting');
  }
- function blend(a){
+ function finish(a){
    if(active.get(a.el)!==a)return;
-   a.el.classList.add('folio-liquid-blending');revealText(a.el);
+   // A one-shot WebP naturally holds its last frame. Keep that exact element,
+   // source and opacity: the liquid itself becomes the finished card surface.
+   release(a,true);clearPending(a.el);played.add(a.el);
+   a.el.classList.add('folio-liquid-formed');
+   a.el.classList.remove('folio-liquid-awaiting','folio-liquid-playing','folio-liquid-copy-ready');
+   schedule();
+ }
+ function showCopy(a){
+   if(active.get(a.el)!==a)return;
+   a.el.classList.add('folio-liquid-copy-ready');revealText(a.el);
  }
  function start(el,blob,name){
    if(!enabled||!inView(el)||played.has(el)||active.has(el)||active.size>=2)return;
    const img=new Image(),spec=source[name],url=URL.createObjectURL(blob);
-   const surface=assets.get(name).still.cloneNode();surface.className='folio-liquid-surface';surface.alt='';surface.setAttribute('aria-hidden','true');
    img.className='folio-liquid-film';img.alt='';img.setAttribute('aria-hidden','true');img.decoding='async';
    img.width=spec.width;img.height=spec.height;
-   const a={el,img,surface,url,decodeTimer:0,blendTimer:0,endTimer:0};active.set(el,a);
+   const a={el,img,url,decodeTimer:0,revealTimer:0,endTimer:0};active.set(el,a);
    img.onload=()=>{
      if(active.get(el)!==a)return;
      if(!inView(el,false)){suspend(a);return}
      clearPending(el);clearTimeout(a.decodeTimer);
      el.classList.remove('folio-liquid-awaiting');el.classList.add('folio-liquid-playing');
-     // The final surface and text emerge while the last liquid frames settle.
-     a.blendTimer=setTimeout(()=>blend(a),Math.max(0,spec.ms-420));
-     a.endTimer=setTimeout(()=>{if(active.get(el)===a)settle(el)},spec.ms+60);
+     // Timers reveal only the HTML copy; they never replace or fade the material.
+     a.revealTimer=setTimeout(()=>showCopy(a),Math.max(0,spec.ms-260));
+     a.endTimer=setTimeout(()=>finish(a),spec.ms+60);
    };
    img.onerror=()=>{if(active.get(el)===a)settle(el)};
    a.decodeTimer=setTimeout(()=>{if(active.get(el)===a)settle(el)},2500);
-   el.append(surface,img);img.src=url;
+   el.append(img);img.src=url;
  }
  function warm(el){
    if(played.has(el))return;
@@ -162,8 +171,8 @@
  function setup(){
    enabled=false;preloadObserver?.disconnect();entryObserver?.disconnect();
    cancelAnimationFrame(scanRAF);scanRAF=0;
-   for(const a of [...active.values()])release(a);
-   for(const el of targets){clearPending(el);clearReveal(el);el.classList.remove('folio-liquid-awaiting','folio-liquid-playing','folio-liquid-blending')}
+   for(const a of [...active.values(),...completed.values()])release(a);
+   for(const el of targets){clearPending(el);clearReveal(el);el.classList.remove('folio-liquid-awaiting','folio-liquid-playing','folio-liquid-copy-ready','folio-liquid-formed')}
    enabled=mobile.matches&&!reduced.matches;
    if(!enabled){entryReady();return}
    preloadObserver=new IntersectionObserver(entries=>entries.forEach(e=>{
