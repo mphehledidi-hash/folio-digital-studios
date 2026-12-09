@@ -75,8 +75,8 @@
    if(!assets.has(name)){
      // Warm the static fallback for failed media or reduced-motion preferences.
      const still=new Image();still.decoding='async';still.src='assets/liquid/hd/'+name+'-still.webp';
-     const promise=fetch('assets/liquid/hd/'+name+'.webp?v=flow-17',{cache:'force-cache'}).then(r=>{
-       if(!r.ok||!(r.headers.get('content-type')||'').startsWith('image/'))throw new Error('Liquid unavailable');
+     const promise=fetch('assets/liquid/hd/'+name+(name==='hero'?'.mp4?v=hero-19':'.webp?v=flow-17'),{cache:'force-cache'}).then(r=>{
+       if(!r.ok||!(r.headers.get('content-type')||'').startsWith(name==='hero'?'video/':'image/'))throw new Error('Liquid unavailable');
        return r.blob();
      }).catch(()=>null);
      assets.set(name,{promise,still});
@@ -98,17 +98,26 @@
    reveals.set(el,setTimeout(()=>{el.classList.remove('folio-liquid-revealing');reveals.delete(el)},760));
  }
  function release(a,keepSurface=false){
-   clearTimeout(a.decodeTimer);clearTimeout(a.revealTimer);clearTimeout(a.endTimer);
-   a.img.onload=a.img.onerror=null;
+   clearTimeout(a.decodeTimer);clearTimeout(a.revealTimer);clearTimeout(a.endTimer);cancelAnimationFrame(a.frame);
+   a.img.onload=a.img.onerror=a.img.onplaying=a.img.onended=null;
    if(keepSurface)completed.set(a.el,a);
-   else{a.img.removeAttribute('src');a.img.remove();URL.revokeObjectURL(a.url);completed.delete(a.el)}
+   else{if(a.video)a.img.pause();a.img.removeAttribute('src');if(a.video)a.img.load();a.img.remove();URL.revokeObjectURL(a.url);completed.delete(a.el)}
    active.delete(a.el);
  }
  function settle(el){
    const a=active.get(el);if(a)release(a);
    clearPending(el);played.add(el);
-   el.classList.remove('folio-liquid-awaiting','folio-liquid-playing','folio-liquid-copy-ready');
-   schedule();
+   const ready=()=>{
+     if(!enabled)return;
+     if(key(el)==='hero')revealText(el);
+     el.classList.remove('folio-liquid-awaiting','folio-liquid-playing','folio-liquid-copy-ready');
+     schedule();
+   };
+   // A blocked video must show a decoded chrome fallback before exposing copy.
+   if(key(el)==='hero'){
+     const still=assets.get('hero')?.still;
+     if(still)still.decode().catch(()=>{}).then(ready);else ready();
+   }else ready();
  }
  function suspend(a){
    release(a);clearPending(a.el);clearReveal(a.el);
@@ -117,7 +126,7 @@
  }
  function finish(a){
    if(active.get(a.el)!==a)return;
-   // A one-shot WebP naturally holds its last frame. Keep that exact element,
+   // One-shot media naturally holds its last frame. Keep that exact element,
    // source and opacity: the liquid itself becomes the finished card surface.
    release(a,true);clearPending(a.el);played.add(a.el);
    a.el.classList.add('folio-liquid-formed');
@@ -130,22 +139,36 @@
  }
  function start(el,blob,name){
    if(!enabled||!inView(el)||played.has(el)||active.has(el)||active.size>=2)return;
-   const img=new Image(),spec=source[name],url=URL.createObjectURL(blob);
-   img.className='folio-liquid-film';img.alt='';img.setAttribute('aria-hidden','true');img.decoding='async';
+   const video=name==='hero',img=video?document.createElement('video'):new Image(),spec=source[name],url=URL.createObjectURL(blob);
+   img.className='folio-liquid-film';img.setAttribute('aria-hidden','true');
+   if(video){img.muted=true;img.defaultMuted=true;img.playsInline=true;img.preload='auto';img.setAttribute('muted','');img.setAttribute('playsinline','');img.disablePictureInPicture=true}
+   else{img.alt='';img.decoding='async'}
    img.width=spec.width;img.height=spec.height;
-   const a={el,img,url,decodeTimer:0,revealTimer:0,endTimer:0};active.set(el,a);
-   img.onload=()=>{
+   const a={el,img,url,video,frame:0,decodeTimer:0,revealTimer:0,endTimer:0};active.set(el,a);
+   const began=()=>{
      if(active.get(el)!==a)return;
      if(!inView(el,false)){suspend(a);return}
      clearPending(el);clearTimeout(a.decodeTimer);
      el.classList.remove('folio-liquid-awaiting');el.classList.add('folio-liquid-playing');
-     // Timers reveal only the HTML copy; they never replace or fade the material.
-     a.revealTimer=setTimeout(()=>showCopy(a),Math.max(0,spec.ms-260));
-     a.endTimer=setTimeout(()=>finish(a),spec.ms+60);
+     if(video){
+       // The hero copy waits for actual playback completion, including stalls.
+       a.endTimer=setTimeout(()=>{if(active.get(el)===a)settle(el)},6000);
+     }else{
+       a.revealTimer=setTimeout(()=>showCopy(a),Math.max(0,spec.ms-260));
+       a.endTimer=setTimeout(()=>finish(a),spec.ms+60);
+     }
    };
+   if(video){
+     img.onplaying=()=>{if(!a.started){a.started=true;began()}};
+     img.onended=()=>{
+       // Keep the final video frame as the card; reveal only on the next paint.
+       a.frame=requestAnimationFrame(()=>{if(active.get(el)===a){showCopy(a);finish(a)}});
+     };
+   }else img.onload=began;
    img.onerror=()=>{if(active.get(el)===a)settle(el)};
    a.decodeTimer=setTimeout(()=>{if(active.get(el)===a)settle(el)},2500);
    el.append(img);img.src=url;
+   if(video)img.play().catch(()=>{if(active.get(el)===a)settle(el)});
  }
  function warm(el){
    if(played.has(el))return;

@@ -85,14 +85,14 @@ test('mobile formations use sharp native frames, keep their geometry and reveal 
       });copyObserver.observe(el,{attributes:true,attributeFilter:['class']});
       const sample=()=>{
         const film=el.querySelector('.folio-liquid-film'),copy=getComputedStyle(el.firstElementChild);
-        window.liquidSamples.push({film:film?Number(getComputedStyle(film).opacity):null,background:getComputedStyle(el).backgroundImage,text:Number(copy.opacity),duration:copy.animationDuration});
+        window.liquidSamples.push({film:film?Number(getComputedStyle(film).opacity):null,background:getComputedStyle(el).backgroundImage,ended:film instanceof HTMLVideoElement?film.ended:null,text:Number(copy.opacity),duration:copy.animationDuration});
         if(performance.now()-started<5000)requestAnimationFrame(sample);
       };requestAnimationFrame(sample);
     },selector);
     await mobileClip(p,selector);
     const card=p.locator(selector),img=card.locator('.folio-liquid-film');
     const before=await card.boundingBox();
-    assert.ok(await img.evaluate(i=>i.naturalWidth>=520&&i.naturalHeight>=640),'Animation retains original-film resolution');
+    assert.ok(await img.evaluate(i=>(i.videoWidth||i.naturalWidth)>=520&&(i.videoHeight||i.naturalHeight)>=640),'Animation retains original-film resolution');
     assert.equal(await card.locator(':scope > :first-child').evaluate(el=>getComputedStyle(el).opacity),'0');
     // Keep the original DOM node and source so a timed image swap cannot pass.
     const original=await img.elementHandle(),src=await img.getAttribute('src');
@@ -108,11 +108,12 @@ test('mobile formations use sharp native frames, keep their geometry and reveal 
     assert.equal(await original.evaluate(el=>el.isConnected&&el===el.parentElement.querySelector('.folio-liquid-film')),true,'The original liquid becomes the permanent card surface');
     assert.equal(await img.getAttribute('src'),src,'The image source is never exchanged for a still');
     assert.equal(await card.locator('.folio-liquid-surface').count(),0,'No second material layer');
+    if(selector===mobileTargets[0])assert.ok(samples.filter(s=>s.film!==null&&s.ended===false).every(s=>s.text===0),'Hero copy must never precede the completed blob');
     const copyTween=await p.evaluate(()=>window.liquidCopyTween);
     assert.ok(copyTween&&copyTween.opacity>0&&copyTween.opacity<1&&copyTween.duration===550,'Copy has a genuine intermediate fade on the same forming surface: '+selector+' '+JSON.stringify(copyTween));
     await p.waitForLoadState('networkidle');
   }
-  assert.equal(requests.some(u=>u.endsWith('.mp4')||u.endsWith('.png')),false,'Mobile avoids the desktop film and heavy PNGs');
+  assert.equal(requests.some(u=>u.includes('molt-film')||u.endsWith('.png')),false,'Mobile avoids the desktop film and heavy PNGs');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.equal(await p.locator('#drop .beads span').count(),4);
   for(const bead of await p.locator('#drop .beads span').all()){
@@ -121,6 +122,22 @@ test('mobile formations use sharp native frames, keep their geometry and reveal 
 });
 
 
+
+test('mobile hero copy waits for the blob even when playback pauses',async()=>{
+  const p=await page({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  await p.goto(base,{waitUntil:'domcontentloaded'});await mobileClip(p,mobileTargets[0]);
+  const media=p.locator('#drop video.folio-liquid-film'),original=await media.elementHandle();
+  await media.evaluate(v=>v.pause());
+  await p.waitForTimeout(1700);
+  assert.equal(await media.evaluate(v=>v.ended),false);
+  const copy=await p.locator('#drop .model').evaluate(el=>[...el.children].filter(c=>!c.classList.contains('folio-liquid-film')).map(c=>({opacity:getComputedStyle(c).opacity,visibility:getComputedStyle(c).visibility})));
+  assert.ok(copy.every(c=>c.opacity==='0'&&c.visibility==='hidden'),'Every hero text block stays hidden while the liquid is unfinished, regardless of elapsed time');
+  await media.evaluate(v=>v.play());
+  await p.waitForFunction(()=>document.querySelector('#drop video.folio-liquid-film').ended);
+  await p.waitForFunction(()=>getComputedStyle(document.querySelector('#drop .model-title')).opacity==='1');
+  assert.equal(await original.evaluate(v=>v.isConnected&&v.ended),true,'The finished blob stays as the original card surface');
+});
+
 test('service chrome is concealed before startup and begins with only its leading edge visible',async()=>{
   const p=await page({viewport:{width:390,height:844}});
   let release;const held=new Promise(resolve=>{release=resolve});
@@ -128,6 +145,7 @@ test('service chrome is concealed before startup and begins with only its leadin
   await p.goto(base,{waitUntil:'commit'});
   await p.waitForFunction(()=>document.querySelector('#form .metal-card')&&document.styleSheets.length>=5);
   const card=p.locator('#form [data-card="flow"]');
+  assert.equal(await p.locator('#drop .model-title').evaluate(el=>getComputedStyle(el).visibility),'hidden','Hero text is hidden before the animation controller starts');
   assert.equal(await card.evaluate(el=>getComputedStyle(el).backgroundImage),'none','No finished chrome flashes while the controller loads');
   assert.equal(await card.locator('h3').evaluate(el=>getComputedStyle(el).opacity),'0');
   release();await p.waitForLoadState('domcontentloaded');
@@ -159,7 +177,7 @@ test('late animation startup keeps the readable fallback visible',async()=>{
 
 test('mobile interruptions restart cached liquid and failed assets expose readable content',async()=>{
   const p=await page({viewport:{width:390,height:844}});let loads=0;
-  p.on('request',r=>{if(new URL(r.url()).pathname.endsWith('/hd/hero.webp'))loads++});
+  p.on('request',r=>{if(new URL(r.url()).pathname.endsWith('/hd/hero.mp4'))loads++});
   await p.goto(base,{waitUntil:'domcontentloaded'});await mobileClip(p,mobileTargets[0]);
   const first=await p.locator('#drop .folio-liquid-film').getAttribute('src');
   await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))});
@@ -170,10 +188,10 @@ test('mobile interruptions restart cached liquid and failed assets expose readab
   assert.equal(loads,1);
   await p.close();
   const failed=await page({viewport:{width:390,height:844}});
-  await failed.route('**/hd/hero.webp*',r=>r.abort());await failed.goto(base);
+  await failed.route('**/hd/hero.mp4*',r=>r.abort());await failed.goto(base);
   await failed.locator(mobileTargets[0]).scrollIntoViewIfNeeded();
   await failed.waitForFunction(()=>!document.querySelector('#drop .model').classList.contains('folio-liquid-awaiting'));
-  assert.equal(await failed.locator('.model-title').evaluate(el=>getComputedStyle(el).opacity),'1');
+  await failed.waitForFunction(()=>getComputedStyle(document.querySelector('.model-title')).opacity==='1');
 });
 
 test('mobile preloaded animations do not expire while they are still offscreen',async()=>{
