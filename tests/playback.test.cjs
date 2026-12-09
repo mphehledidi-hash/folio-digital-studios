@@ -67,16 +67,16 @@ async function mobileClip(p,selector){
 
 test('mobile formations use sharp native frames, keep their geometry and reveal text gradually',async()=>{
   const p=await page({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
-  const requests=[];p.on('request',r=>requests.push(r.url()));await p.goto(base);
+  const requests=[];p.on('request',r=>requests.push(r.url()));await p.goto(base,{waitUntil:'domcontentloaded'});
   for(const selector of mobileTargets){
     // Each clip has a fresh page so an earlier scroll cannot finish the next one.
-    await p.goto(base);
+    await p.goto(base,{waitUntil:'domcontentloaded'});
     await p.evaluate(sel=>{
-      const el=document.querySelector(sel);window.liquidSamples=[];
+      const el=document.querySelector(sel),started=performance.now();window.liquidSamples=[];
       const sample=()=>{
         const film=el.querySelector('.folio-liquid-film'),copy=getComputedStyle(el.firstElementChild);
         window.liquidSamples.push({film:film?Number(getComputedStyle(film).opacity):null,background:getComputedStyle(el).backgroundImage,text:Number(copy.opacity),duration:copy.animationDuration});
-        if(window.liquidSamples.length<240)requestAnimationFrame(sample);
+        if(performance.now()-started<5000)requestAnimationFrame(sample);
       };requestAnimationFrame(sample);
     },selector);
     await mobileClip(p,selector);
@@ -98,7 +98,7 @@ test('mobile formations use sharp native frames, keep their geometry and reveal 
     assert.equal(await original.evaluate(el=>el.isConnected&&el===el.parentElement.querySelector('.folio-liquid-film')),true,'The original liquid becomes the permanent card surface');
     assert.equal(await img.getAttribute('src'),src,'The image source is never exchanged for a still');
     assert.equal(await card.locator('.folio-liquid-surface').count(),0,'No second material layer');
-    assert.ok(samples.some(s=>s.text>0&&s.text<1&&s.duration==='0.55s'),'Copy fades in while the material settles');
+    assert.ok(samples.some(s=>s.text>0&&s.text<1&&Math.abs(parseFloat(s.duration)-.55)<.005),'Copy fades in while the material settles: '+selector+' '+JSON.stringify(samples.filter(s=>s.duration!=='0s').slice(0,12)));
   }
   assert.equal(requests.some(u=>u.endsWith('.mp4')||u.endsWith('.png')),false,'Mobile avoids the desktop film and heavy PNGs');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -148,7 +148,7 @@ test('late animation startup keeps the readable fallback visible',async()=>{
 test('mobile interruptions restart cached liquid and failed assets expose readable content',async()=>{
   const p=await page({viewport:{width:390,height:844}});let loads=0;
   p.on('request',r=>{if(new URL(r.url()).pathname.endsWith('/hd/hero.webp'))loads++});
-  await p.goto(base);await mobileClip(p,mobileTargets[0]);
+  await p.goto(base,{waitUntil:'domcontentloaded'});await mobileClip(p,mobileTargets[0]);
   const first=await p.locator('#drop .folio-liquid-film').getAttribute('src');
   await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))});
   assert.equal(await p.locator('.folio-liquid-film').count(),0);
@@ -165,7 +165,7 @@ test('mobile interruptions restart cached liquid and failed assets expose readab
 });
 
 test('mobile preloaded animations do not expire while they are still offscreen',async()=>{
-  const p=await page({viewport:{width:390,height:500}});await p.clock.install();await p.goto(base);
+  const p=await page({viewport:{width:390,height:500}});await p.clock.install();await p.goto(base,{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>document.querySelector('#drop .model').classList.contains('folio-liquid-awaiting'));
   await p.clock.fastForward(8000);
   await mobileClip(p,mobileTargets[0]);
@@ -175,7 +175,7 @@ test('mobile preloaded animations do not expire while they are still offscreen',
 test('mobile and tablet reduced motion exposes text without fetching animated clips',async()=>{
   for(const width of [320,390,800]){
     const p=await page({viewport:{width,height:844},reducedMotion:'reduce'});const requests=[];p.on('request',r=>requests.push(r.url()));
-    await p.goto(base);
+    await p.goto(base,{waitUntil:'domcontentloaded'});
     for(const selector of ['#drop .brand','#drop .nav','#drop .access','#drop .start','#core .brand','#core .core-access']){
       const surface=await p.locator(selector).evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
       assert.match(surface,/url\(.*\.webp/,'Headers and actions use the rendered chrome artwork');
@@ -187,7 +187,7 @@ test('mobile and tablet reduced motion exposes text without fetching animated cl
     for(const selector of mobileTargets)assert.equal(await p.locator(selector+' > :first-child').evaluate(el=>getComputedStyle(el).opacity),'1');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.equal(requests.some(u=>/\/hd\/(hero|design|build|motion|core)\.webp(?:\?|$)/.test(u)||u.endsWith('.mp4')),false);
-    await p.goto(base+'/portfolio.html');
+    await p.goto(base+'/portfolio.html',{waitUntil:'domcontentloaded'});
     assert.equal(await p.locator('.portfolio-liquid-flow').count(),0);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await p.close();
@@ -195,7 +195,7 @@ test('mobile and tablet reduced motion exposes text without fetching animated cl
 });
 
 test('portfolio chrome pools across the surface before text appears and navigation still works',async()=>{
-  const p=await page({viewport:{width:390,height:844}});await p.goto(base+'/portfolio.html');
+  const p=await page({viewport:{width:390,height:844}});await p.goto(base+'/portfolio.html',{waitUntil:'domcontentloaded'});
   const card=p.locator('.work-copy').first();await card.scrollIntoViewIfNeeded();
   await p.waitForFunction(()=>document.querySelector('.work-copy').classList.contains('portfolio-liquid-flow'));
   const geometry=await card.evaluate(el=>{
