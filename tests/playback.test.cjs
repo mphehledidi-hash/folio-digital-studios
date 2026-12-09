@@ -67,12 +67,22 @@ async function mobileClip(p,selector){
 
 test('mobile formations use sharp native frames, keep their geometry and reveal text gradually',async()=>{
   const p=await page({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
-  const requests=[];p.on('request',r=>requests.push(r.url()));await p.goto(base,{waitUntil:'domcontentloaded'});
+  const requests=[];p.on('request',r=>requests.push(r.url()));
   for(const selector of mobileTargets){
     // Each clip has a fresh page so an earlier scroll cannot finish the next one.
     await p.goto(base,{waitUntil:'domcontentloaded'});
     await p.evaluate(sel=>{
-      const el=document.querySelector(sel),started=performance.now();window.liquidSamples=[];
+      const el=document.querySelector(sel),started=performance.now();window.liquidSamples=[];window.liquidCopyTween=null;
+      // Sample the actual CSS tween synchronously: a busy CI renderer can skip
+      // the entire short fade between two requestAnimationFrame callbacks.
+      const copyObserver=new MutationObserver(()=>{
+        if(!el.classList.contains('folio-liquid-revealing'))return;
+        const copy=el.firstElementChild,animation=copy.getAnimations().find(a=>a.animationName==='folio-content-arrive');
+        if(!animation)return;
+        const current=animation.currentTime;animation.pause();animation.currentTime=275;
+        window.liquidCopyTween={opacity:Number(getComputedStyle(copy).opacity),duration:animation.effect.getTiming().duration};
+        animation.currentTime=current||0;animation.play();copyObserver.disconnect();
+      });copyObserver.observe(el,{attributes:true,attributeFilter:['class']});
       const sample=()=>{
         const film=el.querySelector('.folio-liquid-film'),copy=getComputedStyle(el.firstElementChild);
         window.liquidSamples.push({film:film?Number(getComputedStyle(film).opacity):null,background:getComputedStyle(el).backgroundImage,text:Number(copy.opacity),duration:copy.animationDuration});
@@ -98,7 +108,9 @@ test('mobile formations use sharp native frames, keep their geometry and reveal 
     assert.equal(await original.evaluate(el=>el.isConnected&&el===el.parentElement.querySelector('.folio-liquid-film')),true,'The original liquid becomes the permanent card surface');
     assert.equal(await img.getAttribute('src'),src,'The image source is never exchanged for a still');
     assert.equal(await card.locator('.folio-liquid-surface').count(),0,'No second material layer');
-    assert.ok(samples.some(s=>s.text>0&&s.text<1&&Math.abs(parseFloat(s.duration)-.55)<.005),'Copy fades in while the material settles: '+selector+' '+JSON.stringify(samples.filter(s=>s.duration!=='0s').slice(0,12)));
+    const copyTween=await p.evaluate(()=>window.liquidCopyTween);
+    assert.ok(copyTween&&copyTween.opacity>0&&copyTween.opacity<1&&copyTween.duration===550,'Copy has a genuine intermediate fade on the same forming surface: '+selector+' '+JSON.stringify(copyTween));
+    await p.waitForLoadState('networkidle');
   }
   assert.equal(requests.some(u=>u.endsWith('.mp4')||u.endsWith('.png')),false,'Mobile avoids the desktop film and heavy PNGs');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
