@@ -243,7 +243,7 @@ test('portfolio chrome pools across the surface before text appears and navigati
   await p.waitForFunction(()=>document.querySelector('#work-personal .work-count').textContent.startsWith('02'));
   assert.equal(await p.locator('#work-personal .work-slide:not([inert])').count(),1);
   await p.getByRole('button',{name:"Let's create",exact:true}).click();
-  await p.waitForURL('**/index.html#core');
+  await p.waitForURL('**/index.html#core',{waitUntil:'domcontentloaded'});
 });
 
 test('desktop scenes stay synchronized with scroll transitions and both video delivery modes',async()=>{
