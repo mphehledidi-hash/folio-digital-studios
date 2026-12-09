@@ -196,7 +196,7 @@ test('mobile and tablet reduced motion exposes text without fetching animated cl
 
 test('portfolio chrome pools across the surface before text appears and navigation still works',async()=>{
   const p=await page({viewport:{width:390,height:844}});await p.goto(base+'/portfolio.html',{waitUntil:'domcontentloaded'});
-  const card=p.locator('.work-copy').first();await card.scrollIntoViewIfNeeded();
+  const card=p.locator('.work-copy').first();await card.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   await p.waitForFunction(()=>document.querySelector('.work-copy').classList.contains('portfolio-liquid-flow'));
   const geometry=await card.evaluate(el=>{
     const animations=el.getAnimations({subtree:true});animations.forEach(a=>{a.pause();a.currentTime=0});
