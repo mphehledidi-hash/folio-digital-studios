@@ -28,7 +28,7 @@ before(async () => {
     } catch { res.writeHead(404); res.end(); }
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
-  base = `http://127.0.0.1:${server.address().port}`;
+  base = process.env.PLAYWRIGHT_BASE_URL || `http://127.0.0.1:${server.address().port}`;
 });
 // Give each scenario a fresh native media process, especially for WebKit's
 // GStreamer backend; a failed decoder must not poison subsequent checks.
@@ -41,7 +41,7 @@ async function page(options = {}) {
   const p = await browser.newPage({viewport:{width:1440,height:810}, ...options});
   p.setDefaultTimeout(15000);
   p.on('pageerror', e => errors.push(e.message));
-  await p.route('https://**', r => r.abort());
+  await p.route('https://**', r => new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
   return p;
 }
 async function settled(p,time) {
@@ -67,16 +67,26 @@ async function mobileClip(p,selector){
 
 test('mobile formations use sharp native frames, keep their geometry and reveal text gradually',async()=>{
   const p=await page({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
-  const requests=[];p.on('request',r=>requests.push(r.url()));await p.goto(base);
+  const requests=[];p.on('request',r=>requests.push(r.url()));
   for(const selector of mobileTargets){
     // Each clip has a fresh page so an earlier scroll cannot finish the next one.
-    await p.goto(base);
+    await p.goto(base,{waitUntil:'domcontentloaded'});
     await p.evaluate(sel=>{
-      const el=document.querySelector(sel);window.liquidSamples=[];
+      const el=document.querySelector(sel),started=performance.now();window.liquidSamples=[];window.liquidCopyTween=null;
+      // Sample the actual CSS tween synchronously: a busy CI renderer can skip
+      // the entire short fade between two requestAnimationFrame callbacks.
+      const copyObserver=new MutationObserver(()=>{
+        if(!el.classList.contains('folio-liquid-revealing'))return;
+        const copy=el.firstElementChild,animation=copy.getAnimations().find(a=>a.animationName==='folio-content-arrive');
+        if(!animation)return;
+        const current=animation.currentTime;animation.pause();animation.currentTime=275;
+        window.liquidCopyTween={opacity:Number(getComputedStyle(copy).opacity),duration:animation.effect.getTiming().duration};
+        animation.currentTime=current||0;animation.play();copyObserver.disconnect();
+      });copyObserver.observe(el,{attributes:true,attributeFilter:['class']});
       const sample=()=>{
-        const film=el.querySelector('.folio-liquid-film'),surface=el.querySelector('.folio-liquid-surface'),copy=getComputedStyle(el.firstElementChild);
-        window.liquidSamples.push({film:film?Number(getComputedStyle(film).opacity):null,surface:surface?Number(getComputedStyle(surface).opacity):null,text:Number(copy.opacity),duration:copy.animationDuration});
-        if(window.liquidSamples.length<240)requestAnimationFrame(sample);
+        const film=el.querySelector('.folio-liquid-film'),copy=getComputedStyle(el.firstElementChild);
+        window.liquidSamples.push({film:film?Number(getComputedStyle(film).opacity):null,background:getComputedStyle(el).backgroundImage,text:Number(copy.opacity),duration:copy.animationDuration});
+        if(performance.now()-started<5000)requestAnimationFrame(sample);
       };requestAnimationFrame(sample);
     },selector);
     await mobileClip(p,selector);
@@ -84,8 +94,8 @@ test('mobile formations use sharp native frames, keep their geometry and reveal 
     const before=await card.boundingBox();
     assert.ok(await img.evaluate(i=>i.naturalWidth>=520&&i.naturalHeight>=640),'Animation retains original-film resolution');
     assert.equal(await card.locator(':scope > :first-child').evaluate(el=>getComputedStyle(el).opacity),'0');
-    // Capture a fixed viewport region: the temporary image intentionally
-    // disappears when formation finishes, so locator screenshots can race it.
+    // Keep the original DOM node and source so a timed image swap cannot pass.
+    const original=await img.elementHandle(),src=await img.getAttribute('src');
     const clip={x:Math.max(0,before.x),y:Math.max(0,before.y),width:Math.min(before.width,390-Math.max(0,before.x)),height:Math.min(before.y+before.height,844)-Math.max(0,before.y)};
     const first=await p.screenshot({clip});await p.waitForTimeout(180);
     assert.notDeepEqual(first,await p.screenshot({clip}),'Liquid pixels change, not just the container position');
@@ -94,8 +104,13 @@ test('mobile formations use sharp native frames, keep their geometry and reveal 
     const finish=await card.evaluate(el=>{const style=getComputedStyle(el);return [style.backgroundSize,style.backgroundPosition]});
     assert.deepEqual(finish,['100% 100%','50% 50%'],'The full final chrome rim must remain visible instead of inheriting the old atlas crop');
     const samples=await p.evaluate(()=>window.liquidSamples);
-    assert.ok(samples.some(s=>s.film>.1&&s.film<.9&&s.surface>.1&&s.surface<.9),'Liquid and finished chrome overlap gradually');
-    assert.ok(samples.some(s=>s.text>0&&s.text<1&&s.duration==='0.55s'),'Copy fades in while the material settles');
+    assert.ok(samples.filter(s=>s.film!==null).every(s=>s.film===1&&s.background==='none'),'The forming material never fades out or exposes a separate background');
+    assert.equal(await original.evaluate(el=>el.isConnected&&el===el.parentElement.querySelector('.folio-liquid-film')),true,'The original liquid becomes the permanent card surface');
+    assert.equal(await img.getAttribute('src'),src,'The image source is never exchanged for a still');
+    assert.equal(await card.locator('.folio-liquid-surface').count(),0,'No second material layer');
+    const copyTween=await p.evaluate(()=>window.liquidCopyTween);
+    assert.ok(copyTween&&copyTween.opacity>0&&copyTween.opacity<1&&copyTween.duration===550,'Copy has a genuine intermediate fade on the same forming surface: '+selector+' '+JSON.stringify(copyTween));
+    await p.waitForLoadState('networkidle');
   }
   assert.equal(requests.some(u=>u.endsWith('.mp4')||u.endsWith('.png')),false,'Mobile avoids the desktop film and heavy PNGs');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -125,7 +140,8 @@ test('service chrome is concealed before startup and begins with only its leadin
   const box=await card.boundingBox();assert.ok(box.y>780,'Starts near the viewport edge instead of waiting for the full card');
   await card.evaluate(el=>scrollTo({top:el.getBoundingClientRect().top+scrollY-100,behavior:'instant'}));
   await p.waitForFunction(()=>{const card=document.querySelector('#form [data-card="flow"]');return !card.classList.contains('folio-liquid-playing')&&getComputedStyle(card.querySelector('p')).opacity==='1'},null,{timeout:2400});
-  assert.match(await card.evaluate(el=>getComputedStyle(el).backgroundImage),/design-still.webp/);
+  assert.equal(await card.evaluate(el=>getComputedStyle(el).backgroundImage),'none');
+  assert.equal(await card.locator('.folio-liquid-film').count(),1,'The formation itself remains as the chrome card');
 });
 
 test('late animation startup keeps the readable fallback visible',async()=>{
@@ -144,7 +160,7 @@ test('late animation startup keeps the readable fallback visible',async()=>{
 test('mobile interruptions restart cached liquid and failed assets expose readable content',async()=>{
   const p=await page({viewport:{width:390,height:844}});let loads=0;
   p.on('request',r=>{if(new URL(r.url()).pathname.endsWith('/hd/hero.webp'))loads++});
-  await p.goto(base);await mobileClip(p,mobileTargets[0]);
+  await p.goto(base,{waitUntil:'domcontentloaded'});await mobileClip(p,mobileTargets[0]);
   const first=await p.locator('#drop .folio-liquid-film').getAttribute('src');
   await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))});
   assert.equal(await p.locator('.folio-liquid-film').count(),0);
@@ -161,7 +177,7 @@ test('mobile interruptions restart cached liquid and failed assets expose readab
 });
 
 test('mobile preloaded animations do not expire while they are still offscreen',async()=>{
-  const p=await page({viewport:{width:390,height:500}});await p.clock.install();await p.goto(base);
+  const p=await page({viewport:{width:390,height:500}});await p.clock.install();await p.goto(base,{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>document.querySelector('#drop .model').classList.contains('folio-liquid-awaiting'));
   await p.clock.fastForward(8000);
   await mobileClip(p,mobileTargets[0]);
@@ -171,7 +187,7 @@ test('mobile preloaded animations do not expire while they are still offscreen',
 test('mobile and tablet reduced motion exposes text without fetching animated clips',async()=>{
   for(const width of [320,390,800]){
     const p=await page({viewport:{width,height:844},reducedMotion:'reduce'});const requests=[];p.on('request',r=>requests.push(r.url()));
-    await p.goto(base);
+    await p.goto(base,{waitUntil:'domcontentloaded'});
     for(const selector of ['#drop .brand','#drop .nav','#drop .access','#drop .start','#core .brand','#core .core-access']){
       const surface=await p.locator(selector).evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
       assert.match(surface,/url\(.*\.webp/,'Headers and actions use the rendered chrome artwork');
@@ -183,7 +199,7 @@ test('mobile and tablet reduced motion exposes text without fetching animated cl
     for(const selector of mobileTargets)assert.equal(await p.locator(selector+' > :first-child').evaluate(el=>getComputedStyle(el).opacity),'1');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.equal(requests.some(u=>/\/hd\/(hero|design|build|motion|core)\.webp(?:\?|$)/.test(u)||u.endsWith('.mp4')),false);
-    await p.goto(base+'/portfolio.html');
+    await p.goto(base+'/portfolio.html',{waitUntil:'domcontentloaded'});
     assert.equal(await p.locator('.portfolio-liquid-flow').count(),0);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await p.close();
@@ -191,8 +207,8 @@ test('mobile and tablet reduced motion exposes text without fetching animated cl
 });
 
 test('portfolio chrome pools across the surface before text appears and navigation still works',async()=>{
-  const p=await page({viewport:{width:390,height:844}});await p.goto(base+'/portfolio.html');
-  const card=p.locator('.work-copy').first();await card.scrollIntoViewIfNeeded();
+  const p=await page({viewport:{width:390,height:844}});await p.goto(base+'/portfolio.html',{waitUntil:'domcontentloaded'});
+  const card=p.locator('.work-copy').first();await card.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   await p.waitForFunction(()=>document.querySelector('.work-copy').classList.contains('portfolio-liquid-flow'));
   const geometry=await card.evaluate(el=>{
     const animations=el.getAnimations({subtree:true});animations.forEach(a=>{a.pause();a.currentTime=0});

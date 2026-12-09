@@ -6,19 +6,46 @@ on:
       - 'mobile.css'
       - 'index.html'
       - 'script.js'
+      - 'liquid-mobile.js'
+      - 'liquid-mobile.css'
+      - 'portfolio.html'
+      - 'portfolio.css'
+      - 'tests/playback.test.cjs'
       - 'scripts/test-mobile.cjs'
       - '.github/workflows/test-mobile.yml'
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   mobile:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - run: npm install --no-save --no-package-lock playwright
-      - run: npx playwright install --with-deps chromium
+      - run: npm install --no-package-lock
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Test mobile liquid playback in Chromium
+        run: node --test --test-name-pattern='mobile|service chrome|late animation|portfolio' tests/playback.test.cjs
+      - name: Test mobile liquid playback in WebKit
+        env:
+          PLAYWRIGHT_ENGINE: webkit
+        run: node --test --test-name-pattern='mobile|service chrome|late animation|portfolio' tests/playback.test.cjs
+      - name: Verify deployed card formation
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          PLAYWRIGHT_BASE_URL: https://folio-digital-studios.pages.dev
+        run: |
+          for attempt in $(seq 1 30); do
+            curl --fail --silent --show-error --location "$PLAYWRIGHT_BASE_URL/liquid-mobile.js" -o /tmp/folio-live-liquid.js
+            if cmp -s liquid-mobile.js /tmp/folio-live-liquid.js; then break; fi
+            sleep 5
+          done
+          cmp liquid-mobile.js /tmp/folio-live-liquid.js
+          curl --fail --silent --show-error --location "$PLAYWRIGHT_BASE_URL/liquid-mobile.css" -o /tmp/folio-live-liquid.css
+          cmp liquid-mobile.css /tmp/folio-live-liquid.css
+          node --test --test-name-pattern='mobile formations' tests/playback.test.cjs
       - name: Test phone layouts
         run: node scripts/test-mobile.cjs
       - uses: actions/upload-artifact@v4
