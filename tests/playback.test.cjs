@@ -187,7 +187,7 @@ test('mobile preloaded animations do not expire while they are still offscreen',
 test('mobile and tablet reduced motion exposes text without fetching animated clips',async()=>{
   for(const width of [320,390,800]){
     const p=await page({viewport:{width,height:844},reducedMotion:'reduce'});const requests=[];p.on('request',r=>requests.push(r.url()));
-    await p.goto(base,{waitUntil:'domcontentloaded'});
+    await p.goto(base);
     for(const selector of ['#drop .brand','#drop .nav','#drop .access','#drop .start','#core .brand','#core .core-access']){
       const surface=await p.locator(selector).evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
       assert.match(surface,/url\(.*\.webp/,'Headers and actions use the rendered chrome artwork');
@@ -199,7 +199,7 @@ test('mobile and tablet reduced motion exposes text without fetching animated cl
     for(const selector of mobileTargets)assert.equal(await p.locator(selector+' > :first-child').evaluate(el=>getComputedStyle(el).opacity),'1');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.equal(requests.some(u=>/\/hd\/(hero|design|build|motion|core)\.webp(?:\?|$)/.test(u)||u.endsWith('.mp4')),false);
-    await p.goto(base+'/portfolio.html',{waitUntil:'domcontentloaded'});
+    await p.goto(base+'/portfolio.html');
     assert.equal(await p.locator('.portfolio-liquid-flow').count(),0);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await p.close();
