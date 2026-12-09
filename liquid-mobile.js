@@ -56,10 +56,10 @@
  mobile.addEventListener('change',beadSetup);reduced.addEventListener('change',beadSetup);beadSetup();
 
  const source={
-   hero:{width:800,height:720,ms:1400},
-   design:{width:544,height:664,ms:1820},
-   build:{width:528,height:664,ms:1820},
-   motion:{width:520,height:664,ms:1820},
+   hero:{width:800,height:720,ms:1400,video:true,revision:'hero-19'},
+   design:{width:800,height:976,ms:1400,video:true,hdStill:true,revision:'services-20'},
+   build:{width:800,height:1006,ms:1400,video:true,hdStill:true,revision:'services-20'},
+   motion:{width:800,height:1022,ms:1400,video:true,hdStill:true,revision:'services-20'},
    core:{width:640,height:640,ms:1740}
  };
  const targets=[...document.querySelectorAll('#main #drop .model,#main #form .metal-card,#main #core .core-center')];
@@ -74,9 +74,9 @@
  function asset(name){
    if(!assets.has(name)){
      // Warm the static fallback for failed media or reduced-motion preferences.
-     const still=new Image();still.decoding='async';still.src='assets/liquid/hd/'+name+'-still.webp';
-     const promise=fetch('assets/liquid/hd/'+name+(name==='hero'?'.mp4?v=hero-19':'.webp?v=flow-17'),{cache:'force-cache'}).then(r=>{
-       if(!r.ok||!(r.headers.get('content-type')||'').startsWith(name==='hero'?'video/':'image/'))throw new Error('Liquid unavailable');
+     const spec=source[name],still=new Image();still.decoding='async';still.src='assets/liquid/hd/'+name+(spec.hdStill?'-hd-still.webp':'-still.webp');
+     const promise=fetch('assets/liquid/hd/'+name+(spec.video?'.mp4':'.webp')+'?v='+(spec.revision||'flow-17'),{cache:'force-cache'}).then(r=>{
+       if(!r.ok||!(r.headers.get('content-type')||'').startsWith(spec.video?'video/':'image/'))throw new Error('Liquid unavailable');
        return r.blob();
      }).catch(()=>null);
      assets.set(name,{promise,still});
@@ -109,13 +109,13 @@
    clearPending(el);played.add(el);
    const ready=()=>{
      if(!enabled)return;
-     if(key(el)==='hero')revealText(el);
+     if(source[key(el)].video)revealText(el);
      el.classList.remove('folio-liquid-awaiting','folio-liquid-playing','folio-liquid-copy-ready');
      schedule();
    };
    // A blocked video must show a decoded chrome fallback before exposing copy.
-   if(key(el)==='hero'){
-     const still=assets.get('hero')?.still;
+   if(source[key(el)].video){
+     const still=assets.get(key(el))?.still;
      if(still)still.decode().catch(()=>{}).then(ready);else ready();
    }else ready();
  }
@@ -139,7 +139,7 @@
  }
  function start(el,blob,name){
    if(!enabled||!inView(el)||played.has(el)||active.has(el)||active.size>=2)return;
-   const video=name==='hero',img=video?document.createElement('video'):new Image(),spec=source[name],url=URL.createObjectURL(blob);
+   const video=!!source[name].video,img=video?document.createElement('video'):new Image(),spec=source[name],url=URL.createObjectURL(blob);
    img.className='folio-liquid-film';img.setAttribute('aria-hidden','true');
    if(video){img.muted=true;img.defaultMuted=true;img.playsInline=true;img.preload='auto';img.setAttribute('muted','');img.setAttribute('playsinline','');img.disablePictureInPicture=true}
    else{img.alt='';img.decoding='async'}
@@ -151,7 +151,7 @@
      clearPending(el);clearTimeout(a.decodeTimer);
      el.classList.remove('folio-liquid-awaiting');el.classList.add('folio-liquid-playing');
      if(video){
-       // The hero copy waits for actual playback completion, including stalls.
+       // Copy waits for actual playback completion, including stalls.
        a.endTimer=setTimeout(()=>{if(active.get(el)===a)settle(el)},6000);
      }else{
        a.revealTimer=setTimeout(()=>showCopy(a),Math.max(0,spec.ms-260));

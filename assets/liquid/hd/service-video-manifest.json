@@ -1,0 +1,32 @@
+{
+  "design": {
+    "sourceWidth": 544,
+    "sourceHeight": 664,
+    "width": 800,
+    "height": 976,
+    "frames": 70,
+    "fps": 50,
+    "ms": 1400,
+    "bytes": 834277
+  },
+  "build": {
+    "sourceWidth": 528,
+    "sourceHeight": 664,
+    "width": 800,
+    "height": 1006,
+    "frames": 70,
+    "fps": 50,
+    "ms": 1400,
+    "bytes": 1272254
+  },
+  "motion": {
+    "sourceWidth": 520,
+    "sourceHeight": 664,
+    "width": 800,
+    "height": 1022,
+    "frames": 70,
+    "fps": 50,
+    "ms": 1400,
+    "bytes": 903096
+  }
+}
