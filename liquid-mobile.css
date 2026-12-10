@@ -11,7 +11,7 @@
  #main #form .cards .metal-card[data-card=flow]{background-image:url('assets/liquid/hd/design-hd-still.webp')}
  #main #form .cards .metal-card[data-card=fuse]{background-image:url('assets/liquid/hd/build-hd-still.webp')}
  #main #form .cards .metal-card[data-card=forge]{background-image:url('assets/liquid/hd/motion-hd-still.webp')}
- #main #core .core-center{background-image:url('assets/liquid/hd/core-still.webp')}
+ #main #core .core-center{background-image:url('assets/liquid/hd/core-hd-still.webp')}
  /* Conceal the finished material from the first enhanced paint, preserving its space. */
  .liquid-entry #main #drop .model,.liquid-entry #main #form .cards .metal-card,.liquid-entry #main #core .core-center,
  #main .folio-liquid-awaiting,#main .folio-liquid-playing,#main .folio-liquid-formed{background-image:none!important;background-color:transparent!important;filter:none}

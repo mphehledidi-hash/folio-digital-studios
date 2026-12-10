@@ -60,7 +60,7 @@
    design:{width:800,height:976,ms:1400,video:true,hdStill:true,revision:'services-20'},
    build:{width:800,height:1006,ms:1400,video:true,hdStill:true,revision:'services-20'},
    motion:{width:800,height:1022,ms:1400,video:true,hdStill:true,revision:'services-20'},
-   core:{width:640,height:640,ms:1740}
+   core:{width:800,height:800,ms:1400,video:true,hdStill:true,revision:'closing-21'}
  };
  const targets=[...document.querySelectorAll('#main #drop .model,#main #form .metal-card,#main #core .core-center')];
  const assets=new Map(),played=new WeakSet(),pending=new Map(),reveals=new Map(),active=new Map(),completed=new Map();
