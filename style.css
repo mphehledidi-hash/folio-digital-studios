@@ -347,3 +347,28 @@ body:has(dialog[open]) .folio-portfolio-cta{visibility:hidden}
 }
 .screen .folio-portfolio-cta:hover,.screen .folio-portfolio-cta:focus-visible{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.screen .folio-portfolio-cta{animation:none;will-change:auto}}
+
+/* Native forward playback of separately encoded reverse scenes, layered over the
+   original film until its destination frame has been decoded. */
+.cinematic .cinema-background #cinema-reverse{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;visibility:hidden;pointer-events:none}
+.cinematic .cinema-background #cinema-reverse.is-visible{visibility:visible}
+.contact-value{overflow-wrap:anywhere}
+#dialog.contact-dialog{
+ color:#11151b;width:min(92vw,550px);max-height:85svh;overflow:auto;
+ padding:clamp(28px,6vw,48px);border:7px solid transparent;border-radius:clamp(34px,10vw,52px);
+ background:radial-gradient(ellipse at 20% 3%,#fff 0%,#ffffffb0 15%,transparent 50%),linear-gradient(145deg,#f3f6f8,#c3cbd2 42%,#f7f9fb 74%,#b1bac3) padding-box;
+ background:linear-gradient(145deg,#fff 0%,#e4e9ee 23%,#bdc6d0 49%,#f3f6f9 74%,#c8d0d7 100%) padding-box,linear-gradient(155deg,#fff 0%,#707983 17%,#181d23 36%,#eaf0f5 53%,#fff 60%,#616b76 75%,#101419 90%,#a0cd29 100%) border-box;
+ box-shadow:inset 0 1px 4px #fff,inset 0 -4px 14px #1c273133,0 22px 65px #000a;
+}
+#dialog.contact-dialog::backdrop{background:#080b10b8;backdrop-filter:blur(7px)}
+#dialog.contact-dialog .close{display:grid;place-items:center;width:44px;height:44px;top:10px;right:10px;border-radius:50%;background:#171b21;color:#fff;line-height:1;font-size:25px}
+#dialog.contact-dialog .contact-kicker{display:block;color:#315300;font:600 11px/1.4 var(--mono);letter-spacing:1.4px;padding-right:35px}
+#dialog.contact-dialog h2{color:#101419;font:500 clamp(40px,9vw,60px)/1 var(--display);letter-spacing:-.05em;margin:16px 0 14px}
+#dialog.contact-dialog .contact-intro{font:500 16px/1.55 var(--body);color:#252b33;max-width:34ch;margin-bottom:25px}
+#dialog.contact-dialog .contact-links{display:grid;gap:12px}
+#dialog.contact-dialog .contact-link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 12px;padding:15px 17px;background:#12161c;color:#fff;border-radius:22px;border:1px solid #757f88;box-shadow:0 3px 7px #0003}
+#dialog.contact-dialog .contact-link small{grid-column:1;font:600 10px/1.2 var(--mono);color:var(--accent);letter-spacing:1.5px}
+#dialog.contact-dialog .contact-link span{grid-column:1;grid-row:2;font:500 clamp(12px,3.6vw,17px)/1.4 var(--body);overflow-wrap:anywhere;min-width:0}
+#dialog.contact-dialog .contact-link .arrow{grid-column:2;grid-row:1/3;color:var(--accent)}
+#dialog.contact-dialog .contact-link:hover{border-color:var(--accent)}
+@media(max-width:800px){#dialog.contact-dialog{padding:26px 22px;border-width:5px}#dialog.contact-dialog .contact-link{padding:14px 12px}}
