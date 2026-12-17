@@ -3,8 +3,8 @@ const sections=[...document.querySelectorAll('.screen')];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 function size(){const root=document.documentElement;const width=root.clientWidth||innerWidth;const height=root.clientHeight||innerHeight;const scale=Math.min(width/1920,height/1080);root.style.setProperty('--scale',scale);root.style.setProperty('--desktop-scale-x',width/1920);root.style.setProperty('--desktop-scale-y',height/1080)}size();addEventListener('resize',size,{passive:true});
 const dialog=document.querySelector('#dialog'),content=document.querySelector('#dialog-content');
-const data={"Design":"We turn your brand into a distinctive digital identity through creative direction, purposeful layouts, refined typography and intuitive interfaces. Every detail is designed to build credibility, communicate your value and leave a lasting impression. Our approach brings together visual identity, information hierarchy and user experience so your website feels unmistakably yours.","Development":"We develop bespoke websites that look exceptional and work seamlessly across devices. From responsive architecture and clean code to fast loading and search-friendly foundations, we build digital experiences that are reliable, accessible and easy to navigate. We focus on a maintainable foundation that can evolve with your business.","Motion":"We bring digital experiences to life through cinematic transitions, scroll-driven storytelling and refined micro-interactions. Every movement is designed with purpose, creating a memorable experience that guides attention, strengthens your identity and keeps visitors engaged. Motion complements the content and is considered alongside usability and performance.","Process":"Discover your brand and objectives. Define the creative direction. Design and develop the experience. Refine, test and prepare it for launch.","Approach":"Folio Design Studio brings design and development together. The aim is a distinctive website built around your business rather than a generic visual identity.","About":"Folio Design Studio specialises in bespoke web design and development, creating distinctive digital experiences shaped around each brand.","Contact":"For project enquiries, tell us about your business, the website you have in mind and your goals. Our contact details will be published here once confirmed.","Start a project":"Have a new website or a redesign in mind? Prepare a short brief with your business name, objectives, preferred direction and timeline. Contact details will be published here once confirmed."};
-function show(title,body){content.replaceChildren();const h=document.createElement('h2'),p=document.createElement('p');h.textContent=title;p.textContent=body;content.append(h,p);dialog.showModal()}
+const data={"Design":"We turn your brand into a distinctive digital identity through creative direction, purposeful layouts, refined typography and intuitive interfaces. Every detail is designed to build credibility, communicate your value and leave a lasting impression. Our approach brings together visual identity, information hierarchy and user experience so your website feels unmistakably yours.","Development":"We develop bespoke websites that look exceptional and work seamlessly across devices. From responsive architecture and clean code to fast loading and search-friendly foundations, we build digital experiences that are reliable, accessible and easy to navigate. We focus on a maintainable foundation that can evolve with your business.","Motion":"We bring digital experiences to life through cinematic transitions, scroll-driven storytelling and refined micro-interactions. Every movement is designed with purpose, creating a memorable experience that guides attention, strengthens your identity and keeps visitors engaged. Motion complements the content and is considered alongside usability and performance.","Process":"Discover your brand and objectives. Define the creative direction. Design and develop the experience. Refine, test and prepare it for launch.","Approach":"Folio Design Studio brings design and development together. The aim is a distinctive website built around your business rather than a generic visual identity.","About":"Folio Design Studio specialises in bespoke web design and development, creating distinctive digital experiences shaped around each brand.","Contact":"For project enquiries, tell us about your business, the website you have in mind and your goals. Email info@foloidigitalstudios.com or call +267 75742236.","Start a project":"Have a new website or a redesign in mind? Prepare a short brief with your business name, objectives, preferred direction and timeline. Email info@foloidigitalstudios.com or call +267 75742236."};
+function show(title,body){if((title==='Contact'||title==='Start a project')&&window.FolioContact){window.FolioContact.open();return}content.replaceChildren();const h=document.createElement('h2'),p=document.createElement('p');h.textContent=title;p.textContent=body;content.append(h,p);dialog.showModal()}
 document.querySelectorAll('[data-info]').forEach(el=>el.addEventListener('click',()=>show(el.dataset.info,data[el.dataset.info])));
 document.querySelectorAll('[data-film]').forEach(el=>el.addEventListener('click',()=>{content.replaceChildren();const h=document.createElement('h2'),v=document.createElement('video');h.textContent='Folio Design Studio — Studio film';v.src=filmURL || 'assets/molt-film-web.mp4';v.controls=true;v.playsInline=true;v.preload='metadata';content.append(h,v);dialog.classList.add('film-dialog');dialog.showModal();v.play().catch(()=>{});}));dialog.addEventListener('close',()=>{content.querySelectorAll('video').forEach(v=>{v.pause();v.removeAttribute('src');v.load()});dialog.classList.remove('film-dialog')});
 dialog.querySelector('.close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
@@ -12,6 +12,26 @@ dialog.querySelector('.close').addEventListener('click',()=>dialog.close());dial
 /* Original Figma timeline, advanced by discrete desktop scroll gestures. */
 const video=document.querySelector('#cinema-video'),viewport=document.querySelector('.cinema-viewport');
 const desktop=matchMedia('(min-width: 801px)');
+const reverseVideo=document.createElement('video');
+reverseVideo.id='cinema-reverse';reverseVideo.muted=true;reverseVideo.playsInline=true;reverseVideo.preload='auto';reverseVideo.setAttribute('aria-hidden','true');
+video.parentElement.append(reverseVideo);
+const reverseSources={1:'assets/reverse/form-to-drop.mp4',2:'assets/reverse/core-to-form.mp4'};
+let reverseLoadedScene=-1;
+function warmReverse(scene){
+  if(!reverseSources[scene]||reverseLoadedScene===scene)return;
+  reverseLoadedScene=scene;reverseVideo.src=reverseSources[scene];reverseVideo.load();
+}
+function hideReverse(){reverseVideo.classList.remove('is-visible');reverseVideo.pause()}
+function readyReverse(scene){
+  warmReverse(scene);
+  if(reverseVideo.error)return Promise.reject(new Error('Reverse clip unavailable'));
+  if(reverseVideo.readyState>=2)return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    let timer;const clean=()=>{clearTimeout(timer);reverseVideo.removeEventListener('loadeddata',ok);reverseVideo.removeEventListener('error',fail)};
+    const ok=()=>{clean();resolve()},fail=()=>{clean();reject(new Error('Reverse clip unavailable'))};
+    reverseVideo.addEventListener('loadeddata',ok,{once:true});reverseVideo.addEventListener('error',fail,{once:true});timer=setTimeout(fail,4500);
+  });
+}
 const duration=38.25,stops=[9.3,21.5,35.5];
 const persistent=document.createElement('div');persistent.className='persistent-wrap';
 const persistentStage=document.createElement('div');persistentStage.className='stage persistent';
@@ -45,8 +65,11 @@ controls.prepend(status);
 const railLink = persistentStage.querySelector('.rail a');
 
 function render() {
-  if (!cinema || video.seeking) return;
-  const t = Math.min(duration - .002, Math.max(0, video.currentTime));
+  if (!cinema) return;
+  const reversing=transition?.direction===-1&&transition.reverseVisible;
+  if(!reversing&&video.seeking)return;
+  const time=reversing?Math.max(transition.end,transition.start-reverseVideo.currentTime):video.currentTime;
+  const t = Math.min(duration - .002, Math.max(0,time));
   if (t === lastRenderedTime) return;
   lastRenderedTime = t;
   viewport.style.setProperty('--film-delay', `${-t}s`);
@@ -71,6 +94,7 @@ function render() {
 function frame() {
   if (!cinema) return;
   if(transition?.direction===1&&!video.seeking&&video.currentTime>=transition.end-.035){settleTransition()}
+  if(transition?.direction===-1&&transition.reverseVisible&&!transition.finishing&&reverseVideo.currentTime>=transition.start-transition.end-.035){settleTransition()}
   render();
   raf = requestAnimationFrame(frame);
 }
@@ -127,9 +151,9 @@ async function prepareSeek() {
 /* Each stage is a hold: scrolling advances one scene, never a looping film. */
 const starts=[0,11.85,25.1];
 const reverseEnds=[0,stops[0],stops[1]];
-function stopReverse(){if(reverseRAF)cancelAnimationFrame(reverseRAF);reverseRAF=0}
+function stopReverse(){if(reverseRAF)cancelAnimationFrame(reverseRAF);reverseRAF=0;reverseVideo.pause()}
 function cancelTransition(){
-  ++navigationRequest;stopReverse();video.pause();transition=null;
+  ++navigationRequest;stopReverse();hideReverse();video.pause();transition=null;
   status.textContent='';toggle.disabled=false;
 }
 function setSceneHash(i){
@@ -146,8 +170,8 @@ function settleTransition(){
   const request=navigationRequest;
   const finish=()=>{
     if(request!==navigationRequest||transition!==job||!cinema)return;
-    settledScene=job.target;transition=null;status.textContent='';toggle.disabled=false;
-    lastRenderedTime=-1;render();updatePlaybackControl();
+    settledScene=job.target;transition=null;hideReverse();status.textContent='';toggle.disabled=false;
+    lastRenderedTime=-1;render();updatePlaybackControl();warmReverse(settledScene);
     if(job.writeHash)setSceneHash(settledScene);
   };
   if(Math.abs(video.currentTime-job.end)>.07){
@@ -171,19 +195,31 @@ async function jump(i,writeHash=true){
   status.textContent='Loading scene…';toggle.disabled=true;
   try{
     if(!await position(stops[i],request))return;
-    settledScene=i;if(writeHash)setSceneHash(i);
+    settledScene=i;warmReverse(i);if(writeHash)setSceneHash(i);
     status.textContent='';toggle.disabled=false;updatePlaybackControl();
   }catch{if(request===navigationRequest)fallback(i)}
 }
-function reverseFrame(job){
-  if(!cinema||transition!==job||job.paused||dialog.open||job.finishing)return;
-  if(video.currentTime<=job.end+.04){settleTransition();return}
-  if(video.seeking){reverseRAF=requestAnimationFrame(()=>reverseFrame(job));return}
-  // A serial seek prevents a backlog of video decode requests. UI tracks the decoded frame.
-  const now=performance.now();
-  if(now-(job.lastStep||0)<55){reverseRAF=requestAnimationFrame(()=>reverseFrame(job));return}
-  job.lastStep=now;video.currentTime=Math.max(job.end,video.currentTime-.13);
-  reverseRAF=requestAnimationFrame(()=>reverseFrame(job));
+async function startReverse(job,request){
+  try{
+    await readyReverse(job.previous);
+    if(request!==navigationRequest||transition!==job||!cinema)return;
+    if(reverseVideo.currentTime>.025){
+      reverseVideo.currentTime=0;
+      await new Promise((resolve,reject)=>{
+        let timer;const done=()=>{clearTimeout(timer);reverseVideo.removeEventListener('seeked',done);resolve()};
+        reverseVideo.addEventListener('seeked',done,{once:true});timer=setTimeout(()=>{reverseVideo.removeEventListener('seeked',done);reject(new Error('Reverse rewind timeout'))},2000);
+      });
+    }
+    if(request!==navigationRequest||transition!==job||!cinema)return;
+    reverseVideo.playbackRate=1.85;
+    job.reverseVisible=true;reverseVideo.classList.add('is-visible');
+    status.textContent='';toggle.disabled=false;lastRenderedTime=-1;render();
+    if(!job.paused&&!dialog.open)await reverseVideo.play();
+  }catch{
+    // Never reintroduce dozens of backwards seeks: hold clarity and jump once
+    // if the separately encoded clip is unavailable.
+    if(request===navigationRequest&&transition===job)void jump(job.target,job.writeHash);
+  }
 }
 async function startTransition(target,{intro=false,writeHash=true}={}){
   if(!cinema||transition||toggle.disabled||dialog.open||target<0||target>2)return;
@@ -193,12 +229,12 @@ async function startTransition(target,{intro=false,writeHash=true}={}){
   cancelTransition();const request=navigationRequest;
   const direction=intro||target>previous?1:-1;
   const start=intro?0:direction===1?starts[target]:stops[previous];
-  const job={target,direction,end:stops[target],paused:false,finishing:false,writeHash,lastStep:0};
+  const job={target,previous,direction,start,end:stops[target],paused:false,finishing:false,writeHash,reverseVisible:false};
   transition=job;status.textContent='Loading scene…';toggle.disabled=true;updatePlaybackControl();
   try{
     if(!await position(start,request))return;
-    status.textContent='';toggle.disabled=false;
     if(direction===1){
+      status.textContent='';toggle.disabled=false;
       video.playbackRate=intro?1.35:1.85;
       try{await video.play()}catch{
         if(request!==navigationRequest)return;
@@ -207,7 +243,7 @@ async function startTransition(target,{intro=false,writeHash=true}={}){
       }
       if(request!==navigationRequest)return;
       if(job.paused||dialog.open)video.pause();
-    }else if(!job.paused)reverseFrame(job);
+    }else await startReverse(job,request);
     updatePlaybackControl();
   }catch{if(request===navigationRequest)fallback(target)}
 }
@@ -226,7 +262,7 @@ function resumeTransition(){
   if(!transition||transition.finishing||dialog.open)return;
   const job=transition;job.paused=false;
   if(job.direction===1)video.play().catch(()=>{if(transition===job)void jump(job.target,job.writeHash)});
-  else reverseFrame(job);
+  else if(job.reverseVisible)reverseVideo.play().catch(()=>{if(transition===job)void jump(job.target,job.writeHash)});
   updatePlaybackControl();
 }
 function configure(){
@@ -262,7 +298,9 @@ video.addEventListener('error',()=>{if(cinema)fallback(transition?.target??Math.
 video.addEventListener('play',updatePlaybackControl);
 video.addEventListener('pause',updatePlaybackControl);
 video.addEventListener('seeked',render);
-video.addEventListener('ended',()=>{if(transition)settleTransition()});
+video.addEventListener('ended',()=>{if(transition?.direction===1)settleTransition()});
+reverseVideo.addEventListener('ended',()=>{if(transition?.direction===-1&&transition.reverseVisible)settleTransition()});
+reverseVideo.addEventListener('error',()=>{if(transition?.direction===-1&&transition.reverseVisible)void jump(transition.target,transition.writeHash)});
 toggle.addEventListener('click',()=>{
   if(transition){transition.paused?resumeTransition():pauseTransition()}
   else if(settledScene===2)void jump(0);
@@ -305,7 +343,7 @@ dialog.addEventListener('close',()=>{if(cinema&&resumeAfterDialog)resumeTransiti
 desktop.addEventListener('change',configure);
 reduced.addEventListener('change',configure);
 if(location.hash==='#folio-work')location.replace('portfolio.html');
-else configure();
+else{configure();if(window.folioReloadFromDrop&&!cinema)window.scrollTo({top:0,left:0,behavior:'instant'})}
 
 /* Mobile motion: measure stable viewport entry; never animate the italic words. */
 (function mobileExperience(){
