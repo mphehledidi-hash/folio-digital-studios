@@ -114,7 +114,7 @@
    finish(dir);return true;
  }
  function contact(){location.assign('index.html#core')}
- root.querySelector('[data-work-exit]').onclick=contact;
+ root.querySelector('[data-work-exit]').onclick=()=>window.FolioContact?window.FolioContact.open():contact();
  root.querySelector('[data-work-continue]').onclick=contact;
  function layout(){if(active)leave();render()}
  desktop.addEventListener('change',layout);reduced.addEventListener('change',layout);
