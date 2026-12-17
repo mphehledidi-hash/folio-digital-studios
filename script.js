@@ -3,7 +3,7 @@ const sections=[...document.querySelectorAll('.screen')];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 function size(){const root=document.documentElement;const width=root.clientWidth||innerWidth;const height=root.clientHeight||innerHeight;const scale=Math.min(width/1920,height/1080);root.style.setProperty('--scale',scale);root.style.setProperty('--desktop-scale-x',width/1920);root.style.setProperty('--desktop-scale-y',height/1080)}size();addEventListener('resize',size,{passive:true});
 const dialog=document.querySelector('#dialog'),content=document.querySelector('#dialog-content');
-const data={"Design":"We turn your brand into a distinctive digital identity through creative direction, purposeful layouts, refined typography and intuitive interfaces. Every detail is designed to build credibility, communicate your value and leave a lasting impression. Our approach brings together visual identity, information hierarchy and user experience so your website feels unmistakably yours.","Development":"We develop bespoke websites that look exceptional and work seamlessly across devices. From responsive architecture and clean code to fast loading and search-friendly foundations, we build digital experiences that are reliable, accessible and easy to navigate. We focus on a maintainable foundation that can evolve with your business.","Motion":"We bring digital experiences to life through cinematic transitions, scroll-driven storytelling and refined micro-interactions. Every movement is designed with purpose, creating a memorable experience that guides attention, strengthens your identity and keeps visitors engaged. Motion complements the content and is considered alongside usability and performance.","Process":"Discover your brand and objectives. Define the creative direction. Design and develop the experience. Refine, test and prepare it for launch.","Approach":"Folio Design Studio brings design and development together. The aim is a distinctive website built around your business rather than a generic visual identity.","About":"Folio Design Studio specialises in bespoke web design and development, creating distinctive digital experiences shaped around each brand.","Contact":"For project enquiries, tell us about your business, the website you have in mind and your goals. Email info@foloidigitalstudios.com or call +267 75742236.","Start a project":"Have a new website or a redesign in mind? Prepare a short brief with your business name, objectives, preferred direction and timeline. Email info@foloidigitalstudios.com or call +267 75742236."};
+const data={"Design":"We turn your brand into a distinctive digital identity through creative direction, purposeful layouts, refined typography and intuitive interfaces. Every detail is designed to build credibility, communicate your value and leave a lasting impression. Our approach brings together visual identity, information hierarchy and user experience so your website feels unmistakably yours.","Development":"We develop bespoke websites that look exceptional and work seamlessly across devices. From responsive architecture and clean code to fast loading and search-friendly foundations, we build digital experiences that are reliable, accessible and easy to navigate. We focus on a maintainable foundation that can evolve with your business.","Motion":"We bring digital experiences to life through cinematic transitions, scroll-driven storytelling and refined micro-interactions. Every movement is designed with purpose, creating a memorable experience that guides attention, strengthens your identity and keeps visitors engaged. Motion complements the content and is considered alongside usability and performance.","Process":"Discover your brand and objectives. Define the creative direction. Design and develop the experience. Refine, test and prepare it for launch.","Approach":"Folio Design Studio brings design and development together. The aim is a distinctive website built around your business rather than a generic visual identity.","About":"Folio Design Studio specialises in bespoke web design and development, creating distinctive digital experiences shaped around each brand.","Contact":"For project enquiries, tell us about your business, the website you have in mind and your goals. Email info@foliodigitalstudios.com or call +267 75742236.","Start a project":"Have a new website or a redesign in mind? Prepare a short brief with your business name, objectives, preferred direction and timeline. Email info@foliodigitalstudios.com or call +267 75742236."};
 function show(title,body){if((title==='Contact'||title==='Start a project')&&window.FolioContact){window.FolioContact.open();return}content.replaceChildren();const h=document.createElement('h2'),p=document.createElement('p');h.textContent=title;p.textContent=body;content.append(h,p);dialog.showModal()}
 document.querySelectorAll('[data-info]').forEach(el=>el.addEventListener('click',()=>show(el.dataset.info,data[el.dataset.info])));
 document.querySelectorAll('[data-film]').forEach(el=>el.addEventListener('click',()=>{content.replaceChildren();const h=document.createElement('h2'),v=document.createElement('video');h.textContent='Folio Design Studio — Studio film';v.src=filmURL || 'assets/molt-film-web.mp4';v.controls=true;v.playsInline=true;v.preload='metadata';content.append(h,v);dialog.classList.add('film-dialog');dialog.showModal();v.play().catch(()=>{});}));dialog.addEventListener('close',()=>{content.querySelectorAll('video').forEach(v=>{v.pause();v.removeAttribute('src');v.load()});dialog.classList.remove('film-dialog')});
@@ -432,3 +432,39 @@ else{configure();if(window.folioReloadFromDrop&&!cinema)window.scrollTo({top:0,l
 
 
 /* Mobile chrome motion is now provided by liquid-mobile.js. */
+
+/* Scramble the four studio disciplines independently, then restore the exact label.
+   Reserve each word's measured width so the other labels never shift on hover. */
+(()=>{
+ const fine=matchMedia('(hover:hover) and (pointer:fine)');
+ const words=[...document.querySelectorAll('#drop .proof [data-scramble]')];
+ const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+ for(const word of words){
+   const original=word.textContent;
+   let running=false,frame=0;
+   function restore(){cancelAnimationFrame(frame);running=false;word.textContent=original;word.classList.remove('is-scrambling');word.style.removeProperty('width')}
+   function start(){
+     if(!fine.matches||reduced.matches||running)return;
+     // Use local layout width, not the transformed desktop stage's screen width.
+     word.style.width=Math.ceil(word.offsetWidth)+'px';
+     word.classList.add('is-scrambling');running=true;
+     const t0=performance.now();let last=-100;
+     function tick(now){
+       const elapsed=now-t0;
+       if(elapsed>=780||reduced.matches){restore();return}
+       if(elapsed-last>=43){
+         last=elapsed;const locked=Math.floor(Math.max(0,(elapsed-180)/600)*original.length);
+         word.textContent=[...original].map((ch,i)=>{
+           if(i<locked||!/[a-z]/i.test(ch))return ch;
+           const glyph=alphabet[Math.floor(Math.random()*alphabet.length)];
+           return ch===ch.toLowerCase()?glyph.toLowerCase():glyph;
+         }).join('');
+       }
+       frame=requestAnimationFrame(tick);
+     }
+     frame=requestAnimationFrame(tick);
+   }
+   word.addEventListener('pointerenter',start);
+   document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)restore()});
+ }
+})();
