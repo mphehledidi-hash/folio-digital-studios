@@ -22,13 +22,12 @@
      const a=document.createElement('a');a.className='contact-link';a.href=href;
      const name=document.createElement('small');name.textContent=label;
      const v=document.createElement('span');v.textContent=value;
-     const arrow=document.createElement('span');arrow.className='contact-orb';arrow.setAttribute('aria-hidden','true');arrow.textContent='↗';
-     a.append(name,v,arrow);list.append(a);
+     a.append(name,v);list.append(a);
    }
       const body=document.createElement('div');body.className='contact-body';body.append(editorial,list);
    const signature=document.createElement('div');signature.className='contact-signature';
    const mark=document.createElement('span');mark.textContent='DESIGN · DEVELOPMENT · MOTION';
-   const studio=document.createElement('span');studio.textContent='GABORONE, BW';signature.append(mark,studio);
+   signature.append(mark);
    content.append(artwork,mast,body,signature);
    dialog.setAttribute('aria-labelledby',heading.id);dialog.showModal();
    // The full-resolution still is always available; reveal it as an organic
