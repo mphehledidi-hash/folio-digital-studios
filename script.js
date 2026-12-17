@@ -162,6 +162,7 @@ function setSceneHash(i){
 }
 function fallback(i){
   cancelTransition();videoFailed=true;configure();
+  if(window.folioReloadFromDrop)window.folioReleaseRefresh?.();
   sections[Math.max(0,Math.min(2,i))]?.scrollIntoView({behavior:'instant'});
 }
 function settleTransition(){
@@ -233,6 +234,7 @@ async function startTransition(target,{intro=false,writeHash=true}={}){
   transition=job;status.textContent='Loading scene…';toggle.disabled=true;updatePlaybackControl();
   try{
     if(!await position(start,request))return;
+    if(intro&&window.folioReloadFromDrop)window.folioReleaseRefresh?.();
     if(direction===1){
       status.textContent='';toggle.disabled=false;
       video.playbackRate=intro?1.35:1.85;
@@ -343,7 +345,10 @@ dialog.addEventListener('close',()=>{if(cinema&&resumeAfterDialog)resumeTransiti
 desktop.addEventListener('change',configure);
 reduced.addEventListener('change',configure);
 if(location.hash==='#folio-work')location.replace('portfolio.html');
-else{configure();if(window.folioReloadFromDrop&&!cinema)window.scrollTo({top:0,left:0,behavior:'instant'})}
+else{configure();if(window.folioReloadFromDrop&&!cinema){
+  window.scrollTo({top:0,left:0,behavior:'instant'});
+  if(document.readyState==='complete')window.folioReleaseRefresh?.();
+}}
 
 /* Mobile motion: measure stable viewport entry; never animate the italic words. */
 (function mobileExperience(){
