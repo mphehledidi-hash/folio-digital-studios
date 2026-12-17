@@ -10,6 +10,10 @@ on:
       - 'liquid-mobile.css'
       - 'portfolio.html'
       - 'portfolio.css'
+      - 'contact.js'
+      - 'contact.css'
+      - 'style.css'
+      - 'tests/contact.test.cjs'
       - 'tests/playback.test.cjs'
       - 'scripts/test-mobile.cjs'
       - '.github/workflows/test-mobile.yml'
@@ -26,6 +30,12 @@ jobs:
       - uses: actions/checkout@v4
       - run: npm install --no-package-lock
       - run: npx playwright install --with-deps chromium webkit
+      - name: Test contact experience in Chromium
+        run: node --test tests/contact.test.cjs
+      - name: Test contact experience in WebKit
+        env:
+          PLAYWRIGHT_ENGINE: webkit
+        run: node --test tests/contact.test.cjs
       - name: Test mobile liquid playback in Chromium
         run: node --test --test-name-pattern='mobile|service chrome|late animation|portfolio' tests/playback.test.cjs
       - name: Test mobile liquid playback in WebKit

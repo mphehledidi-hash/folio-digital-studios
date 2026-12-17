@@ -14,6 +14,8 @@ Desktop retains the original scroll-driven scenes and live HTML overlays. A shar
 
 ## Development and checks
 
+The shared contact modal uses `contact.js` and `contact.css`. Visitors can select services and add an optional project note to a prepared `mailto:` draft, or use direct email, phone, and copy-email actions. No form data is submitted or stored persistently. Closing and reopening on the same page retains the draft, and closing restores keyboard focus and page scroll. Run `node --test tests/contact.test.cjs` to check the email handoff, clipboard fallback, keyboard navigation and responsive layout.
+
 ```sh
 python -m http.server 3000
 npm ci
