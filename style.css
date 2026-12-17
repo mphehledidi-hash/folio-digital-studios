@@ -414,3 +414,112 @@ body:has(dialog[open]) .folio-portfolio-cta{visibility:hidden}
  @keyframes folio-contact-mobile-blob{from{opacity:0;transform:scale(.93,.9);border-radius:23% 28% 26% 23% / 24% 22% 25% 23%}to{opacity:1;transform:none;border-radius:17% 20% 19% 16% / 14% 17% 16% 18%}}
 }
 @media(prefers-reduced-motion:reduce){#dialog.contact-dialog[open]{animation:none!important}}
+
+/* Contact reimagined as an original rendered Folio chrome sculpture.
+   Only the contact dialog is styled; all other dialogs keep their existing design. */
+#dialog.contact-dialog{
+ --modal-rim:clamp(22px,4vw,36px);
+ width:min(92vw,790px);max-width:none;max-height:90dvh;
+ padding:clamp(40px,5.2vw,69px) clamp(37px,5.4vw,72px);
+ border:0;border-radius:0;overflow:visible;isolation:isolate;
+ background:transparent;box-shadow:none;color:#11151a;
+}
+#dialog.contact-dialog #dialog-content{position:relative;isolation:isolate}
+#dialog.contact-dialog .contact-chrome{
+ position:absolute;inset:calc(-1 * clamp(40px,5.2vw,69px)) calc(-1 * clamp(37px,5.4vw,72px));
+ z-index:-1;pointer-events:none;
+ /* Original 960x540 reference: chrome body x514..905, y129..478.
+    Scale its two axes independently to match the dialog's content box. */
+ background:transparent url('assets/drop.webp') 91.9% 69.1% / 245.52% 154.73% no-repeat;
+ border-radius:15% 14% 13% 14% / 16% 15% 15% 16%;
+ filter:drop-shadow(0 12px 12px #0008);
+}
+#dialog.contact-dialog .contact-mast{
+ display:flex;align-items:center;justify-content:space-between;gap:14px;
+ padding-right:38px;border-bottom:1px solid #20283255;padding-bottom:18px;
+}
+#dialog.contact-dialog .contact-kicker{
+ display:flex;align-items:center;gap:9px;padding:0;
+ color:#141b21;font:600 11px/1.35 var(--mono);letter-spacing:1.1px;
+}
+#dialog.contact-dialog .contact-kicker:before{
+ content:'';width:21px;height:21px;flex:none;
+ background:url('assets/liquid/hd/process-droplet.webp') center/contain no-repeat;
+}
+#dialog.contact-dialog .contact-state{
+ display:flex;align-items:center;gap:7px;
+ font:600 10px/1.25 var(--mono);letter-spacing:.08em;color:#1f330a;text-align:right;
+}
+#dialog.contact-dialog .contact-state:before{content:'';width:6px;height:6px;border-radius:50%;flex:none;background:#b8ee2c;box-shadow:0 0 5px #7c9f1a}
+#dialog.contact-dialog .contact-body{
+ display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(22px,3vw,38px);
+ align-items:center;padding:32px 0;
+}
+#dialog.contact-dialog h2{
+ margin:0 0 18px;color:#11151b;font:500 clamp(62px,7.4vw,106px)/.86 var(--display);
+ letter-spacing:-.075em;padding:0;
+}
+#dialog.contact-dialog h2 em{display:block;font:400 1.12em/.86 'Instrument Serif',Georgia,serif;letter-spacing:-.065em}
+#dialog.contact-dialog .contact-intro{font:500 14px/1.55 var(--body);color:#202831;margin:0;max-width:28ch}
+#dialog.contact-dialog .contact-links{display:grid;gap:0;min-width:0}
+#dialog.contact-dialog .contact-channels{font:600 10px/1.2 var(--mono);letter-spacing:.16em;color:#29323b;padding:0 0 12px}
+#dialog.contact-dialog .contact-link{
+ position:relative;display:grid;grid-template-columns:minmax(0,1fr) 36px;align-items:center;
+ gap:5px 10px;min-height:74px;padding:15px 0;
+ background:none;border:0;border-top:1px solid #343d4766;border-radius:0;
+ box-shadow:0 -1px 0 #ffffff60;color:#131920;text-decoration:none;
+}
+#dialog.contact-dialog .contact-link:last-child{border-bottom:1px solid #343d4766}
+#dialog.contact-dialog .contact-link small{
+ color:#303b45;font:600 10px/1.2 var(--mono);letter-spacing:.15em;
+}
+#dialog.contact-dialog .contact-link span{color:#131920;font:600 clamp(12px,1.5vw,17px)/1.35 var(--body);overflow-wrap:anywhere;transition:color .2s}
+#dialog.contact-dialog .contact-link .arrow{
+ width:34px;height:34px;display:grid;place-items:center;border-radius:50%;
+ background:#bdf130;color:#111b08;box-shadow:inset 0 1px 2px #fff8,0 3px 6px #0003;
+ transition:transform .3s cubic-bezier(.2,.8,.2,1),background .2s;
+}
+#dialog.contact-dialog .contact-link .arrow:before{color:inherit}
+#dialog.contact-dialog .contact-link:hover .arrow{transform:rotate(-12deg) scale(1.1);background:#d9ff76}
+#dialog.contact-dialog .contact-link:focus-visible{outline:2px solid #243d00;outline-offset:3px}
+#dialog.contact-dialog .contact-signature{
+ display:flex;justify-content:space-between;gap:10px;
+ border-top:1px solid #29323b55;padding-top:15px;
+ color:#303b45;font:600 9px/1.3 var(--mono);letter-spacing:.1em;
+}
+#dialog.contact-dialog .close{
+ top:clamp(29px,4vw,48px);right:clamp(25px,3.8vw,44px);z-index:4;
+ width:44px;height:44px;display:grid;place-items:center;
+ border:0;background:transparent url('assets/liquid/hd/process-droplet.webp') center/100% 100% no-repeat;
+ color:#10151c;text-shadow:0 1px 1px #fff8;font-size:25px;
+ box-shadow:none;transition:transform .3s;
+}
+#dialog.contact-dialog .close:hover{transform:rotate(90deg)}
+#dialog.contact-dialog[open]{animation:folio-contact-sculpture .64s cubic-bezier(.2,.8,.22,1) both}
+#dialog.contact-dialog[open] .contact-chrome{animation:folio-chrome-settle .64s cubic-bezier(.2,.8,.22,1) both}
+@keyframes folio-contact-sculpture{from{opacity:0;transform:translateY(18px) scale(.94,.91)}to{opacity:1;transform:none}}
+@keyframes folio-chrome-settle{
+ 0%{border-radius:24% 29% 26% 25% / 27% 24% 25% 28%}
+ 60%{border-radius:17% 16% 15% 16% / 19% 17% 17% 19%}
+ 100%{border-radius:15% 14% 13% 14% / 16% 15% 15% 16%}
+}
+@media(max-width:800px){
+ #dialog.contact-dialog{
+   width:min(92vw,480px);padding:43px clamp(27px,8.3vw,42px) 40px;
+   max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain;
+ }
+ #dialog.contact-dialog .contact-chrome{inset:-43px calc(-1 * clamp(27px,8.3vw,42px)) -40px}
+ #dialog.contact-dialog .contact-mast{padding-right:35px;gap:8px;padding-bottom:14px}
+ #dialog.contact-dialog .contact-kicker{font-size:10px;letter-spacing:.04em}
+ #dialog.contact-dialog .contact-state{display:none}
+ #dialog.contact-dialog .contact-body{grid-template-columns:minmax(0,1fr);gap:23px;padding:24px 0 18px}
+ #dialog.contact-dialog h2{font-size:clamp(65px,17vw,87px);margin-bottom:13px}
+ #dialog.contact-dialog h2 em{display:inline}
+ #dialog.contact-dialog .contact-intro{font-size:13px;max-width:100%}
+ #dialog.contact-dialog .contact-link{min-height:61px;padding:10px 0}
+ #dialog.contact-dialog .contact-link span{font-size:clamp(12px,3.45vw,16px)}
+ #dialog.contact-dialog .contact-signature{font-size:8px;padding-top:12px}
+ #dialog.contact-dialog .close{top:23px;right:20px}
+}
+@media(max-height:540px) and (min-width:801px){#dialog.contact-dialog{max-height:92vh;overflow:auto}}
+@media(prefers-reduced-motion:reduce){#dialog.contact-dialog[open],#dialog.contact-dialog[open] .contact-chrome{animation:none!important}}
