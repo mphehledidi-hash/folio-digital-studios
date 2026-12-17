@@ -2,7 +2,7 @@
 (()=>{
  const dialog=document.querySelector('#dialog'),content=document.querySelector('#dialog-content');
  if(!dialog||!content)return;
- const email='info@foloidigitalstudios.com',phone='+267 75742236',tel='+26775742236';
+ const email='info@foliodigitalstudios.com',phone='+267 75742236',tel='+26775742236';
  function open(){
    if(dialog.open)return;
    content.replaceChildren();dialog.classList.add('contact-dialog');
